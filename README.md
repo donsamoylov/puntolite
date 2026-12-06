@@ -40,7 +40,7 @@
 - регистр и точку в конце не навязывает: написали с маленькой — с маленькой и останется;
 - **↩** — заменить выделенное (если текст не в поле ввода — скопировать), **1–3** — вставить перефраз, **Tab / ↑↓** — выбрать, значок справа — скопировать, **Esc** — закрыть.
 
-Работает на локальной модели **Qwen3.5 9B** (llama.cpp). Функция выключена по умолчанию: поставьте галочку в меню 文A → «AI Check / Rephrase», и PuntoLite один раз скачает модель (5,7 ГБ). Снимете галочку или удалите приложение — модель удалится. Лучше всего на Apple Silicon (M1 и новее).
+Работает на локальной модели **Qwen3.5 9B** (llama.cpp). Функция выключена по умолчанию: поставьте галочку в меню PuntoLite → «AI Check / Rephrase», и PuntoLite один раз скачает модель (5,7 ГБ). Снимете галочку или удалите приложение — модель удалится. Лучше всего на Apple Silicon (M1 и новее).
 
 <p align="center">
   <img src="docs/ai-check-en.jpg" width="760" alt="PuntoLite AI Check in English: grammar and spelling fix plus natural, formal and casual rewrites">
@@ -72,9 +72,9 @@
    Альтернатива без Терминала: запустите PuntoLite, затем **Системные настройки → Конфиденциальность и безопасность → внизу «Всё равно открыть»**.
 3. Запустите PuntoLite. Появится сообщение «Кнопка смены языка перенастроена».
 4. Для ⌥ и ⌃⌥ разрешите доступ: **Конфиденциальность и безопасность → Универсальный доступ → PuntoLite** (в меню будет подсказка). Если нужна только быстрая смена языка, этот шаг не нужен.
-5. Хотите AI Check — меню 文A → галочка «AI Check / Rephrase».
+5. Хотите AI Check — меню PuntoLite → галочка «AI Check / Rephrase».
 
-PuntoLite живёт в строке меню (значок 文A), не занимает место в Dock, запускается вместе с Mac и обновляется сам.
+PuntoLite живёт в строке меню (значок с двумя облачками), не занимает место в Dock, запускается вместе с Mac и обновляется сам.
 
 ### Вопросы
 
@@ -127,11 +127,11 @@ PuntoLite is a tiny free menu bar app for macOS:
    Or, without Terminal: launch PuntoLite, then **System Settings → Privacy & Security → Open Anyway**.
 3. Launch PuntoLite. You'll see **"Language switch key fixed"**.
 4. For ⌥ and ⌃⌥, allow **Privacy & Security → Accessibility → PuntoLite**.
-5. Want AI Check? Menu bar 文A → check **AI Check / Rephrase**.
+5. Want AI Check? PuntoLite menu → check **AI Check / Rephrase**.
 
 **"PuntoLite is damaged and can't be opened"?** Run the `xattr` command from step 2 and launch it again.
 
-**Want the Fn key back?** Menu bar 文A → uncheck **Instant language switch**.
+**Want the Fn key back?** PuntoLite menu → uncheck **Instant language switch**.
 
 <sub>offline grammarly alternative mac, local grammar checker, ai rephrase tool mac, paraphrasing tool offline, rewrite text formal casual, spell check mac offline, local llm mac app, qwen grammar, mac keyboard language switch delay, macos input source switch lag, globe key language switch slow, fn key change language mac, keyboard layout switcher macos, punto switcher mac alternative</sub>
 

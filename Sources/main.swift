@@ -471,7 +471,7 @@ final class App: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let url = Bundle.main.url(forResource: "MenuIcon", withExtension: "pdf"),
            let img = NSImage(contentsOf: url) {
-            img.size = NSSize(width: 16, height: 16)
+            img.size = NSSize(width: 20, height: 20)
             img.isTemplate = true                       // подстраивается под светлую/тёмную тему
             statusItem.button?.image = img
             statusItem.button?.imagePosition = .imageLeading

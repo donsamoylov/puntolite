@@ -6,7 +6,12 @@ cd "$(dirname "$0")/.."
 
 VERSION="${VERSION:-0.0.0-dev}"
 GITHUB_REPO="${GITHUB_REPO:-}"
-SIGN_ID="${SIGN_ID:--}"          # «-» = ad-hoc подпись (локальная сборка)
+# Постоянный сертификат «PuntoLite Signing», если он есть в связке ключей
+# (иначе ad-hoc «-», и macOS сбрасывает доступ после каждой пересборки).
+if [[ -z "${SIGN_ID:-}" ]] && security find-identity -p codesigning 2>/dev/null | grep -q '"PuntoLite Signing"'; then
+  SIGN_ID="PuntoLite Signing"
+fi
+SIGN_ID="${SIGN_ID:--}"
 OUT=build
 APP="$OUT/PuntoLite.app"
 

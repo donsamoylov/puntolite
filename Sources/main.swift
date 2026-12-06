@@ -10,6 +10,8 @@
 //   Если ошибок не найдено — конвертируется последнее слово
 //   (повторное нажатие возвращает как было).
 // Option + Space — конвертировать только последнее слово до пробела/спецсимвола.
+// ⌃⌥ (нажать и отпустить) — AI Check / Rephrase выделенного текста локальной моделью Qwen
+//           (TextAssist.swift, общая модель — LocalLLM.swift).
 // Интерфейс — на русском или английском по языку системы.
 
 import Cocoa
@@ -165,6 +167,10 @@ final class App: NSObject, NSApplicationDelegate {
     var fnTime = Date()
     var pendingFix = false
     var swallowSpaceUp = false
+    var swallowUp = Set<UInt16>()                        // keyUp, которые проглатываем
+    var comboDown = false                                // зажаты ⌃⌥ (AI Check / Rephrase)
+    var comboUsed = false
+    var comboTime = Date()
     var f18Down = false                                  // Fn, переназначенный в F18
     var optDown = false                                  // одиночное нажатие Option
     var optUsed = false
@@ -180,11 +186,18 @@ final class App: NSObject, NSApplicationDelegate {
     var curSourceID: String?                             // текущий язык ввода
     var prevSourceID: String?                            // предыдущий — куда вернуться по Fn
     var hasRussian: Bool { !layouts.isEmpty }
-    var fixEnabled: Bool {
-        get { UserDefaults.standard.object(forKey: "fixEnabled") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "fixEnabled") }
+    /// Исправление раскладки — базовая функция, всегда включена (если есть RU + EN).
+    let fixEnabled = true
+    var layoutFixActive: Bool { hasRussian && fixEnabled && !paused }
+    var assistActive: Bool { assistEnabled && !paused }
+    var needsTap: Bool { layoutFixActive || assistActive }
+    var assistEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: "assistEnabled") as? Bool ?? false }   // необязательная функция: по умолчанию выключена
+        set { UserDefaults.standard.set(newValue, forKey: "assistEnabled") }
     }
-    var needsTap: Bool { hasRussian && fixEnabled && !paused }
+    let assist = TextAssist()
+    var assistItem: NSMenuItem?
+    var accessSeparator: NSMenuItem?
 
     let fixedTitle = L("Кнопка смены языка перенастроена", "Language switch key fixed")
 
@@ -202,10 +215,24 @@ final class App: NSObject, NSApplicationDelegate {
         a.runModal()
     }
 
-    @objc func uninstallFn() {
-        FnSetup.uninstall()
-        if SMAppService.mainApp.status == .enabled { try? SMAppService.mainApp.unregister() }
-        NSApp.terminate(nil)
+    /// Мгновенная смена языка по Fn — обычный переключатель: включил / выключил,
+    /// приложение продолжает работать. Выключено — Fn ведёт себя как в стандартной macOS.
+    var fnFixEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: "fnFixEnabled") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "fnFixEnabled") }
+    }
+    var fnItem: NSMenuItem?
+    var repairItem: NSMenuItem?
+
+    @objc func toggleFn() {
+        fnFixEnabled.toggle()
+        if fnFixEnabled {
+            FnSetup.repair()
+            UserDefaults.standard.set(true, forKey: "fnSetupDone")
+        } else {
+            FnSetup.uninstall()
+        }
+        refreshMenu()
     }
 
     @objc func checkUpdates() { Updater.shared.check(userInitiated: true) }
@@ -248,12 +275,116 @@ final class App: NSObject, NSApplicationDelegate {
         applyTapState()
     }
 
-    @objc func toggleFix() {
-        fixEnabled.toggle()
-        fixItem?.state = fixEnabled ? .on : .off
-        buffer.removeAll()
+    @objc func toggleAssist() {
+        if assistEnabled {
+            let llm = LocalLLM.shared
+            if llm.modelPath != nil || llm.downloading {          // выключить = удалить модель
+                NSApp.activate(ignoringOtherApps: true)
+                let a = NSAlert()
+                a.messageText = L("Выключить AI Check / Rephrase?", "Turn off AI Check / Rephrase?")
+                a.informativeText = (llm.downloading ? L("Скачивание будет отменено. ", "The download will be canceled. ") : "")
+                    + String(format: L("Модель (%@) будет удалена с диска. Включите снова — скачается заново.",
+                                       "The model (%@) will be deleted from disk. Turn it back on to download it again."), modelSizeText())
+                a.addButton(withTitle: L("Выключить и удалить", "Turn Off and Delete"))
+                a.addButton(withTitle: L("Отмена", "Cancel"))
+                guard a.runModal() == .alertFirstButtonReturn else { return }
+            }
+            assistEnabled = false
+            assist.popup.close()
+            llm.removeAll()
+        } else {
+            assistEnabled = true
+            if !LocalLLM.shared.isInstalled { askModelDownload() }
+        }
+        refreshMenu()
         applyTapState()
     }
+
+    /// Размер модели: настоящий, если файл есть, иначе ожидаемый.
+    func modelSizeText() -> String {
+        var gb = LocalLLM.model.sizeGB
+        if let path = LocalLLM.shared.modelPath,
+           let bytes = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber {
+            gb = bytes.doubleValue / 1_000_000_000
+        }
+        return String(format: L("%.1f ГБ", "%.1f GB"), gb)
+    }
+
+    /// Скачать модель: из окна при первом запуске или кнопкой во всплывашке ⌃⌥.
+    func startModelDownload() {
+        assistEnabled = true
+        LocalLLM.shared.install(LocalLLM.model) { err in
+            self.refreshMenu()
+            guard let err = err else { return }
+            if (err as NSError).code == NSURLErrorCancelled { return }
+            self.notify(L("Не удалось скачать модель", "Couldn't download the model"), err.localizedDescription)
+        }
+        refreshMenu()
+        applyTapState()
+    }
+
+    /// «Скачать модель (5,7 ГБ)?» — «Не сейчас» выключает проверку текста.
+    func askModelDownload() {
+        let llm = LocalLLM.shared
+        guard !llm.downloading, !llm.isInstalled else { return }
+        if llm.modelPath != nil {          // модель есть, не хватает только сервера — докачиваем молча
+            llm.installServerIfNeeded { _ in DispatchQueue.main.async { self.refreshMenu() } }
+            return
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.messageText = String(format: L("Скачать модель для AI Check / Rephrase (%.1f ГБ)?", "Download the AI Check / Rephrase model (%.1f GB)?"),
+                               LocalLLM.model.sizeGB)
+        a.informativeText = L("Выделите текст и нажмите ⌃⌥ — PuntoLite исправит ошибки и предложит перефраз, на русском и английском. Модель работает на этом Mac, текст никуда не отправляется.",
+                              "Select text and press ⌃⌥ — PuntoLite fixes mistakes and suggests rewrites, in Russian and English. The model runs on this Mac; your text never leaves it.")
+        a.addButton(withTitle: L("Скачать", "Download"))
+        a.addButton(withTitle: L("Не сейчас", "Not now"))
+        if a.runModal() == .alertFirstButtonReturn {
+            startModelDownload()
+        } else {
+            assistEnabled = false
+            refreshMenu()
+            applyTapState()
+        }
+    }
+
+    // MARK: Меню
+
+    /// Пункт меню в две строки: название и серая подсказка под ним.
+    func setTitle(_ item: NSMenuItem?, _ title: String, _ sub: String?) {
+        guard let item = item else { return }
+        var main: [NSAttributedString.Key: Any] = [.font: NSFont.menuFont(ofSize: 0)]
+        if !item.isEnabled { main[.foregroundColor] = NSColor.disabledControlTextColor }   // у attributedTitle серость сама не включается
+        let s = NSMutableAttributedString(string: title, attributes: main)
+        if let sub = sub {
+            s.append(NSAttributedString(string: "\n" + sub, attributes: [
+                .font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize),
+                .foregroundColor: NSColor.secondaryLabelColor]))
+        }
+        item.attributedTitle = s
+    }
+
+    func refreshMenu() {
+        let llm = LocalLLM.shared
+        fnItem?.state = fnFixEnabled ? .on : .off
+        assistItem?.state = assistEnabled ? .on : .off
+        let assistSub: String
+        if llm.downloading {
+            assistSub = L("Скачивается модель… ", "Downloading the model… ") + "\(Int(llm.progress * 100))%"
+        } else if assistEnabled && !llm.isInstalled {
+            assistSub = L("Модель не скачана", "Model not downloaded")
+        } else {
+            assistSub = L("⌃⌥ — выделенный текст", "⌃⌥ on selected text")
+        }
+        setTitle(assistItem, "AI Check / Rephrase",
+                 llm.downloading ? assistSub : assistSub + L(" · модель ", " · model ") + modelSizeText())
+        updateTitle()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        LocalLLM.shared.stopOwnServer()
+    }
+
 
     /// Перехват клавиатуры: исправление раскладки (если включено) и страховка Fn.
     /// Доступ запрашиваем только ради исправления раскладки; если он уже выдан —
@@ -298,8 +429,8 @@ final class App: NSObject, NSApplicationDelegate {
                 "PuntoLite was updated, and macOS asks you to confirm access again. ")
             : ""
         notify(L("Включите PuntoLite в «Универсальном доступе»", "Turn on PuntoLite in Accessibility"),
-               why + L("В открывшемся окне включите переключатель у PuntoLite.\n\nЭто нужно только для исправления раскладки по Option. Смена языка по Fn работает и без этого.",
-                       "In the window that opens, turn on the switch next to PuntoLite.\n\nThis is only needed to fix the wrong layout with Option. Instant language switching with Fn works without it."))
+               why + L("В открывшемся окне включите переключатель у PuntoLite.\n\nЭто нужно для исправления раскладки (⌥) и AI Check / Rephrase (⌃⌥). Смена языка по Fn работает и без этого.",
+                       "In the window that opens, turn on the switch next to PuntoLite.\n\nThis is needed for the layout fix (⌥) and AI Check / Rephrase (⌃⌥). Instant language switching with Fn works without it."))
         openAXSettings()
     }
 
@@ -325,7 +456,7 @@ final class App: NSObject, NSApplicationDelegate {
         isReturningUser = UserDefaults.standard.bool(forKey: "fnSetupDone")
         if let pair = findLayouts() { layouts = [pair.0, pair.1] }   // RU+EN есть — доступно исправление раскладки
 
-        if FnSetup.ensure() {
+        if fnFixEnabled && FnSetup.ensure() {
             let extra = hasRussian
                 ? L("\nOption (⌥) — исправить текст, набранный не в той раскладке.", "")
                 : ""
@@ -348,38 +479,38 @@ final class App: NSObject, NSApplicationDelegate {
         }
 
         let menu = NSMenu()
-        let header = NSMenuItem(title: "PuntoLite", action: nil, keyEquivalent: "")
-        header.isEnabled = false
-        menu.addItem(header)
-        menu.addItem(.separator())
-        let fnInfo = NSMenuItem(title: L("Fn (🌐) — мгновенная смена языка", "Fn (🌐) — instant language switch"),
-                                action: nil, keyEquivalent: "")
-        fnInfo.isEnabled = false
-        menu.addItem(fnInfo)
-        if hasRussian {
-            let item = NSMenuItem(title: L("Исправлять раскладку по Option (⌥)", "Fix wrong layout with Option (⌥)"),
-                                  action: #selector(toggleFix), keyEquivalent: "")
-            item.target = self
-            item.state = fixEnabled ? .on : .off
-            menu.addItem(item)
-            fixItem = item
-            let wordInfo = NSMenuItem(title: L("    Option + Пробел — только последнее слово", "    Option + Space — last word only"),
-                                      action: nil, keyEquivalent: "")
-            wordInfo.isEnabled = false
-            menu.addItem(wordInfo)
-        }
-        let acc = NSMenuItem(title: hasRussian
-                                ? L("⚠️ Включить исправление раскладки…", "⚠️ Enable layout fix…")
-                                : L("Fn во всех программах (Photoshop и др.)…", "Make Fn work in all apps (Photoshop etc.)…"),
-                             action: #selector(fixAccess), keyEquivalent: "")
+        let acc = NSMenuItem(title: "", action: #selector(fixAccess), keyEquivalent: "")
         acc.target = self
         acc.isHidden = true
         menu.addItem(acc)
         accessItem = acc
+        let accSep = NSMenuItem.separator()
+        accSep.isHidden = true
+        menu.addItem(accSep)
+        accessSeparator = accSep
+
+        if hasRussian {                       // исправление раскладки всегда включено — только подсказка
+            let opt = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+            opt.isEnabled = false             // всегда включено: серым, изменить нельзя
+            opt.state = .on
+            menu.addItem(opt)
+            setTitle(opt, L("Option (⌥) — исправить раскладку", "Option (⌥) — fix wrong layout"),
+                     L("⌥ Пробел — только последнее слово", "⌥ Space — last word only"))
+            menu.addItem(.separator())
+        }
+        let fnI = NSMenuItem(title: "", action: #selector(toggleFn), keyEquivalent: "")
+        fnI.target = self
+        menu.addItem(fnI)
+        fnItem = fnI
+        setTitle(fnI, L("Мгновенная смена языка", "Instant language switch"), L("Fn (🌐) — без задержки", "Fn (🌐) — no delay"))
+        let ai = NSMenuItem(title: "", action: #selector(toggleAssist), keyEquivalent: "")
+        ai.target = self
+        menu.addItem(ai)
+        assistItem = ai
+
         menu.addItem(.separator())
         pauseItem = NSMenuItem(title: L("Пауза", "Pause"), action: #selector(togglePause), keyEquivalent: "")
         pauseItem.target = self
-        if hasRussian { menu.addItem(pauseItem) }
         loginItem = NSMenuItem(title: L("Запускать при входе", "Open at Login"), action: #selector(toggleLogin), keyEquivalent: "")
         loginItem.target = self
         // автозапуск включаем сами при первом запуске
@@ -390,27 +521,11 @@ final class App: NSObject, NSApplicationDelegate {
         }
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(loginItem)
+
         menu.addItem(.separator())
-        if hasRussian {
-            let perm = NSMenuItem(title: L("Открыть настройки доступа…", "Open Accessibility Settings…"),
-                                  action: #selector(openAXSettings), keyEquivalent: "")
-            perm.target = self
-            menu.addItem(perm)
-        }
-        let repair = NSMenuItem(title: L("Починить кнопку смены языка", "Fix language switch key"),
-                                action: #selector(repairFn), keyEquivalent: "")
-        repair.target = self
-        menu.addItem(repair)
-        let reset = NSMenuItem(title: L("Вернуть стандартную кнопку языка и выйти", "Restore default Fn key and quit"),
-                               action: #selector(uninstallFn), keyEquivalent: "")
-        reset.target = self
-        menu.addItem(reset)
-        menu.addItem(.separator())
-        let ver = NSMenuItem(title: L("Версия", "Version") + " \(Updater.shared.current)", action: nil, keyEquivalent: "")
-        ver.isEnabled = false
-        menu.addItem(ver)
-        let upd = NSMenuItem(title: L("Проверить обновления…", "Check for Updates…"), action: #selector(checkUpdates), keyEquivalent: "")
+        let upd = NSMenuItem(title: "", action: #selector(checkUpdates), keyEquivalent: "")
         upd.target = self
+        setTitle(upd, L("Проверить обновления…", "Check for Updates…"), L("Версия ", "Version ") + Updater.shared.current)
         menu.addItem(upd)
         menu.addItem(NSMenuItem(title: L("Выход", "Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         statusItem.menu = menu
@@ -423,7 +538,19 @@ final class App: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(resetBuffer),
             name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        assist.app = self
+        if Bundle.main.bundlePath.hasPrefix("/Applications/") {
+            LocalLLM.shared.installUninstallWatcher(appPath: Bundle.main.bundlePath)
+        }
+        LocalLLM.shared.cleanupModels()
+        LocalLLM.shared.onChange = { [weak self] in self?.refreshMenu() }
+        refreshMenu()
         applyTapState()
+        // Модель качаем только если галочку поставил сам пользователь; при первом запуске
+        // и после обновления ничего не скачиваем и не спрашиваем.
+        if assistEnabled && !LocalLLM.shared.isInstalled && !LocalLLM.shared.downloading {
+            startModelDownload()                                              // включено, но модели нет — докачиваем
+        }
     }
 
     func startTap() {
@@ -453,12 +580,30 @@ final class App: NSObject, NSApplicationDelegate {
             if let t = tap { CGEvent.tapEnable(tap: t, enable: true) }
             return pass
         }
-        let fixActive = needsTap
+        let fixActive = layoutFixActive
         if event.getIntegerValueField(.eventSourceUserData) == magic { return pass }
         let code = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
 
         switch type {
         case .flagsChanged:
+            // ⌃⌥ — нажали и отпустили без других клавиш: AI Check / Rephrase
+            if assistActive {
+                let f = event.flags
+                let both = f.contains(.maskAlternate) && f.contains(.maskControl)
+                if both && !comboDown {
+                    comboDown = true
+                    comboUsed = !f.intersection([.maskCommand, .maskShift, .maskSecondaryFn]).isEmpty
+                    comboTime = Date()
+                } else if comboDown {
+                    if !f.intersection([.maskCommand, .maskShift, .maskSecondaryFn]).isEmpty { comboUsed = true }
+                    if !f.contains(.maskAlternate) && !f.contains(.maskControl) {
+                        comboDown = false
+                        if !comboUsed && Date().timeIntervalSince(comboTime) < 1.0 {
+                            DispatchQueue.main.async { self.assist.run() }
+                        }
+                    }
+                }
+            }
             if (code == 58 || code == 61) && fixActive {       // Option (левый / правый)
                 let others: CGEventFlags = [.maskCommand, .maskControl, .maskShift, .maskSecondaryFn]
                 let down = event.flags.contains(.maskAlternate)
@@ -475,7 +620,7 @@ final class App: NSObject, NSApplicationDelegate {
                 return pass
             }
             if optDown { optUsed = true }                      // Option в сочетании с другим модификатором
-            if code == 63 || code == 179 {                     // Fn / Globe
+            if (code == 63 || code == 179) && fnFixEnabled {   // Fn / Globe
                 let down = event.flags.contains(.maskSecondaryFn)
                 if down && !fnDown {
                     fnDown = true; fnUsed = false; pendingFix = false; fnTime = Date()
@@ -492,6 +637,8 @@ final class App: NSObject, NSApplicationDelegate {
             return pass
 
         case .keyDown:
+            if assist.isShown && assist.handleKey(code: code, flags: event.flags) { return nil }
+            if comboDown { comboUsed = true }                  // ⌃⌥+клавиша — обычное сочетание
             if optDown { optUsed = true }                      // ⌥+клавиша — обычный ввод, не наш тап
             if optDown && code == 49 && fixActive &&           // Option + Space — только последнее слово
                event.flags.intersection([.maskCommand, .maskControl, .maskShift, .maskSecondaryFn]).isEmpty {
@@ -518,10 +665,12 @@ final class App: NSObject, NSApplicationDelegate {
         case .keyUp:
             if code == 79 { f18Down = false; return pass }
             if code == 49 && swallowSpaceUp { swallowSpaceUp = false; return nil }
+            if swallowUp.remove(code) != nil { return nil }
             return pass
 
         case .leftMouseDown, .rightMouseDown, .otherMouseDown:
             if optDown { optUsed = true }                      // ⌥+клик
+            if comboDown { comboUsed = true }
             buffer.removeAll()
             return pass
 
@@ -606,7 +755,13 @@ final class App: NSObject, NSApplicationDelegate {
     @objc func updateTitle() {
         let noAccess = needsTap && tap == nil
         statusItem?.button?.title = noAccess ? " !" : ""                 // «!» — нет доступа
-        accessItem?.isHidden = hasRussian ? !noAccess : tap != nil
+        var keys: [String] = []
+        if layoutFixActive { keys.append("⌥") }
+        if assistActive { keys.append("⌃⌥") }
+        accessItem?.title = L("⚠️ Дайте доступ, чтобы работали ", "⚠️ Grant access so these work: ")
+            + keys.joined(separator: L(" и ", " and ")) + "…"
+        accessItem?.isHidden = !noAccess
+        accessSeparator?.isHidden = !noAccess
         statusItem?.button?.appearsDisabled = paused                     // на паузе иконка бледная
     }
 
@@ -877,6 +1032,18 @@ final class App: NSObject, NSApplicationDelegate {
         return el
     }
 
+    /// Сфокусированный элемент (для чтения выделения; менять его не обязательно можно).
+    func focusedElement() -> AXUIElement? {
+        let sys = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(sys, 0.25)
+        var f: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(sys, kAXFocusedUIElementAttribute as CFString, &f) == .success,
+              let fv = f else { return nil }
+        let el = fv as! AXUIElement
+        AXUIElementSetMessagingTimeout(el, 0.25)
+        return el
+    }
+
     func axString(_ el: AXUIElement, _ attr: String) -> String? {
         var v: CFTypeRef?
         guard AXUIElementCopyAttributeValue(el, attr as CFString, &v) == .success else { return nil }
@@ -955,20 +1122,27 @@ final class App: NSObject, NSApplicationDelegate {
     /// Вставка через буфер обмена с восстановлением его содержимого.
     func paste(_ s: String) {
         let pb = NSPasteboard.general
-        let saved: [NSPasteboardItem] = (pb.pasteboardItems ?? []).map { item in
+        let saved = savePasteboard()
+        pb.clearContents()
+        pb.setString(s, forType: .string)
+        pressKey(9, flags: .maskCommand)                       // ⌘V
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.restorePasteboard(saved) }
+    }
+
+    func savePasteboard() -> [NSPasteboardItem] {
+        (NSPasteboard.general.pasteboardItems ?? []).map { item in
             let copy = NSPasteboardItem()
             for t in item.types {
                 if let d = item.data(forType: t) { copy.setData(d, forType: t) }
             }
             return copy
         }
+    }
+
+    func restorePasteboard(_ saved: [NSPasteboardItem]) {
+        let pb = NSPasteboard.general
         pb.clearContents()
-        pb.setString(s, forType: .string)
-        pressKey(9, flags: .maskCommand)                       // ⌘V
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            pb.clearContents()
-            if !saved.isEmpty { pb.writeObjects(saved) }
-        }
+        if !saved.isEmpty { pb.writeObjects(saved) }
     }
 }
 

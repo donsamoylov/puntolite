@@ -141,6 +141,7 @@ PuntoLite is a tiny free menu bar app for macOS:
 
 ## Для разработчиков / For developers
 
+- Landing: https://donsamoylov.github.io/puntolite/ (docs/index.html, GitHub Pages from main /docs).
 - Release: **Actions → Release → Run workflow** → version number. Build, DMG and GitHub release are automatic.
 - Local build: `bash scripts/build.sh --package` (Xcode Command Line Tools).
 - Stable signing so Accessibility access survives updates: `bash scripts/make-cert.sh`, then add the two secrets it prints in Settings → Secrets → Actions.

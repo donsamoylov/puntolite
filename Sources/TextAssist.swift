@@ -18,6 +18,10 @@ final class TextAssist: NSObject {
     private var requestID = 0
     /// Выделение в поле ввода? Если нет (страница, PDF, чат-лента) — ↩ копирует, а не вставляет.
     private var editable = true
+    /// Куда указывает хвостик: без выделения — на курсор, а не на весь кусок текста.
+    private var anchorRange: CFRange?
+    /// Мы сами выделили абзац (⌥⇧↑) — если окно закроют без выбора, снимем выделение.
+    private var madeSelection = false
 
     var isShown: Bool { popup.isVisible }
 
@@ -31,7 +35,8 @@ final class TextAssist: NSObject {
             guard id == self.requestID else { return }
             guard let text = text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 self.popup.show(near: self.anchorRect())
-                self.popup.showError(L("Выделите текст и нажмите ⌃⌥", "Select some text, then press ⌃⌥"))
+                self.popup.showError(L("Выделите текст или поставьте курсор после него и нажмите ⌃⌥",
+                                       "Select text or put the cursor after it, then press ⌃⌥"))
                 return
             }
             let count = text.trimmingCharacters(in: .whitespacesAndNewlines).count
@@ -44,7 +49,14 @@ final class TextAssist: NSObject {
             }
             self.original = text
             self.popup.onPick = { [weak self] s in self?.apply(s) }
-            self.popup.onClose = { [weak self] in self?.requestID += 1 }
+            self.popup.onClose = { [weak self] in
+                guard let self = self else { return }
+                self.requestID += 1
+                if self.madeSelection {                                    // вернуть курсор, как был
+                    self.madeSelection = false
+                    self.app?.pressKey(124, flags: [])                     // →
+                }
+            }
             self.popup.show(near: self.anchorRect())
             let llm = LocalLLM.shared
             guard llm.isInstalled else {
@@ -197,6 +209,8 @@ final class TextAssist: NSObject {
     private func captureSelection(_ app: App, done: @escaping (String?) -> Void) {
         element = nil
         range = nil
+        anchorRange = nil
+        madeSelection = false
         editable = app.focusedElement().map(Self.isEditable) ?? false
         if let el = app.focusedElement() {
             if let sel = app.axString(el, kAXSelectedTextAttribute), !sel.isEmpty {
@@ -206,23 +220,80 @@ final class TextAssist: NSObject {
                 return
             }
         }
-        // Запасной путь (браузеры, Electron, терминал): копируем через ⌘C.
+        // Ничего не выделено — берём кусок текста перед курсором (до maxChars),
+        // его же потом и заменяем: не нужно каждый раз выделять.
+        if let el = app.editableFocused(), let value = app.axString(el, kAXValueAttribute),
+           let r = app.axRange(el), r.location != kCFNotFound, r.length <= 0,
+           let chunk = Self.lastChunk(value, cursor: r.location) {
+            element = el
+            range = chunk.range
+            anchorRange = CFRange(location: max(chunk.range.location + chunk.range.length - 1, 0), length: 1)
+            editable = true
+            done(chunk.text)
+            return
+        }
+        // Запасной путь (браузеры, Electron, терминал): копируем через ⌘C, а если
+        // выделения нет — выделяем абзац перед курсором (⌥⇧↑) и копируем его.
         let pb = NSPasteboard.general
         let saved = app.savePasteboard()
-        let before = pb.changeCount
-        app.pressKey(8, flags: .maskCommand)                       // ⌘C
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-            let text = pb.changeCount != before ? pb.string(forType: .string) : nil
-            app.restorePasteboard(saved)
-            done(text)
+        let copy: (@escaping (String?) -> Void) -> Void = { got in
+            let before = pb.changeCount
+            app.pressKey(8, flags: .maskCommand)                   // ⌘C
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                got(pb.changeCount != before ? pb.string(forType: .string) : nil)
+            }
         }
+        copy { text in
+            if let t = text, !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                app.restorePasteboard(saved); done(t); return
+            }
+            app.pressKey(126, flags: [.maskAlternate, .maskShift])  // ⌥⇧↑ — до начала абзаца
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                copy { t in
+                    app.restorePasteboard(saved)
+                    let ok = t.map { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? false
+                    if ok { self.madeSelection = true; self.editable = true }
+                    else if t != nil { app.pressKey(124, flags: []) }   // выделили пустое — снять
+                    done(ok ? t : nil)
+                }
+            }
+        }
+    }
+
+    /// Последний кусок текста перед курсором: не длиннее maxChars, начинается с начала
+    /// предложения (или хотя бы слова), без пустых строк по краям.
+    static func lastChunk(_ value: String, cursor: Int) -> (text: String, range: CFRange)? {
+        let ns = value as NSString
+        guard cursor > 0, cursor <= ns.length else { return nil }
+        var from = max(0, cursor - maxChars)
+        if from > 0 {
+            from = ns.rangeOfComposedCharacterSequence(at: from).location
+            // ближайшая граница предложения или абзаца в начале куска, иначе — начало слова
+            let head = NSRange(location: from, length: min(cursor - from, 400))
+            var best = NSNotFound
+            for mark in [". ", "! ", "? ", "… ", "\n"] {
+                let r = ns.range(of: mark, options: [], range: head)
+                if r.location != NSNotFound { best = min(best, r.location + r.length) }
+            }
+            if best != NSNotFound { from = best }
+            else {
+                let ws = ns.rangeOfCharacter(from: .whitespacesAndNewlines, options: [], range: head)
+                if ws.location != NSNotFound { from = ws.location + 1 }
+            }
+        }
+        // пробелы и переносы по краям в кусок не берём
+        var start = from, end = cursor
+        while start < end, let u = UnicodeScalar(ns.character(at: start)), CharacterSet.whitespacesAndNewlines.contains(u) { start += 1 }
+        while end > start, let u = UnicodeScalar(ns.character(at: end - 1)), CharacterSet.whitespacesAndNewlines.contains(u) { end -= 1 }
+        guard end > start else { return nil }
+        return (ns.substring(with: NSRange(location: start, length: end - start)), CFRange(location: start, length: end - start))
     }
 
     /// Прямоугольник выделения в координатах экрана (Cocoa), иначе — курсор мыши.
     private func anchorRect() -> NSRect {
         let mouse = NSEvent.mouseLocation
         let fallback = NSRect(x: mouse.x, y: mouse.y - 4, width: 1, height: 8)
-        guard let el = element, var r = range else { return fallback }
+        guard let el = element, var r = anchorRange ?? range else { return fallback }
         guard let rv = AXValueCreate(.cfRange, &r) else { return fallback }
         var out: CFTypeRef?
         guard AXUIElementCopyParameterizedAttributeValue(el, kAXBoundsForRangeParameterizedAttribute as CFString, rv, &out) == .success,
@@ -249,6 +320,7 @@ final class TextAssist: NSObject {
 
     func apply(_ s: String) {
         let anchor = popup.panelFrame
+        madeSelection = false                     // выделение заменим — снимать нечего
         popup.close()
         guard let app = app else { return }
         if !editable {
@@ -295,8 +367,11 @@ final class TextAssist: NSObject {
             NSPasteboard.general.setString(s, forType: .string)
             popup.close(); return true
         }
-        popup.close()                                                         // любая другая клавиша — закрыть
-        return false
+        // любая другая клавиша — закрыть; если абзац выделяли мы, клавишу глотаем,
+        // иначе она заменила бы выделенный текст раньше, чем снимется выделение
+        let ours = madeSelection
+        popup.close()
+        return ours
     }
 }
 

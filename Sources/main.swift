@@ -543,6 +543,7 @@ final class App: NSObject, NSApplicationDelegate {
             LocalLLM.shared.installUninstallWatcher(appPath: Bundle.main.bundlePath)
         }
         LocalLLM.shared.cleanupModels()
+        LocalLLM.shared.cleanupPartials(keepForResume: assistEnabled)
         LocalLLM.shared.onChange = { [weak self] in self?.refreshMenu() }
         refreshMenu()
         applyTapState()

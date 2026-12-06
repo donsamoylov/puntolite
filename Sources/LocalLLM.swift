@@ -18,7 +18,7 @@ struct LLMModelOption {
     let sizeGB: Double
 }
 
-final class LocalLLM: NSObject, URLSessionDownloadDelegate {
+final class LocalLLM: NSObject, URLSessionDataDelegate {
     static let shared = LocalLLM()
 
     /// Модель одна: в папке models всегда лежит только она.
@@ -213,53 +213,127 @@ final class LocalLLM: NSObject, URLSessionDownloadDelegate {
         }.resume()
     }
 
+    // Качаем сами в «<файл>.part» рядом с целью: обрыв, выход из приложения или перезапуск
+    // не теряют скачанное — в следующий раз докачиваем с того же места (HTTP Range).
+    // Недокачанное лежит только в нашей папке и удаляется вместе с ней.
     private var countsProgress = true
+    private var partURL: URL?
+    private var partHandle: FileHandle?
+    private var partOffset: Int64 = 0          // сколько уже было до этого запроса
+    private var received: Int64 = 0
+    private var expected: Int64 = 0            // полный размер файла
+    private var httpError: Error?
+
+    static func partURL(for dest: URL) -> URL { dest.appendingPathExtension("part") }
 
     private func download(_ src: URL, to dest: URL, countsProgress: Bool = true, done: @escaping (Error?) -> Void) {
         downloadDest = dest
         downloadDone = done
         self.countsProgress = countsProgress
+        let part = Self.partURL(for: dest)
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: part.path) { fm.createFile(atPath: part.path, contents: nil) }
+        partURL = part
+        partOffset = ((try? fm.attributesOfItem(atPath: part.path)[.size]) as? NSNumber)?.int64Value ?? 0
+        received = 0; expected = 0; httpError = nil
+        var req = URLRequest(url: src)
+        if partOffset > 0 { req.setValue("bytes=\(partOffset)-", forHTTPHeaderField: "Range") }
         let cfg = URLSessionConfiguration.default
         cfg.timeoutIntervalForRequest = 60
         cfg.timeoutIntervalForResource = 6 * 3600
         let s = URLSession(configuration: cfg, delegate: self, delegateQueue: nil)
         session = s
-        s.downloadTask(with: src).resume()
+        s.dataTask(with: req).resume()
     }
 
-    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
-                    didWriteData _: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
-        guard countsProgress, totalBytesExpectedToWrite > 0 else { return }
-        let p = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        guard let part = partURL, let http = response as? HTTPURLResponse else { completionHandler(.cancel); return }
+        switch http.statusCode {
+        case 206:                                                   // докачка с места обрыва
+            expected = partOffset + max(0, http.expectedContentLength)
+        case 200:                                                   // сервер отдаёт целиком — начинаем заново
+            partOffset = 0
+            try? FileManager.default.removeItem(at: part)
+            FileManager.default.createFile(atPath: part.path, contents: nil)
+            expected = max(0, http.expectedContentLength)
+        case 416:                                                   // кусок битый или длиннее файла — выбрасываем
+            try? FileManager.default.removeItem(at: part)
+            httpError = LLMError.message(L("Загрузка повредилась, начните заново", "The download got corrupted, please start again"))
+            completionHandler(.cancel); return
+        default:
+            httpError = LLMError.message("HTTP \(http.statusCode)")
+            completionHandler(.cancel); return
+        }
+        partHandle = try? FileHandle(forWritingTo: part)
+        partHandle?.seekToEndOfFile()
+        completionHandler(partHandle == nil ? .cancel : .allow)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        partHandle?.write(data)
+        received += Int64(data.count)
+        guard countsProgress, expected > 0 else { return }
+        let p = Double(partOffset + received) / Double(expected)
         DispatchQueue.main.async {
             if Int(p * 100) != Int(self.progress * 100) { self.progress = p; self.onChange?() }
         }
     }
 
-    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-        guard let dest = downloadDest else { return }
-        if let http = downloadTask.response as? HTTPURLResponse, http.statusCode != 200 {
-            let done = downloadDone; downloadDone = nil
-            done?(LLMError.message("HTTP \(http.statusCode)"))
-            return
-        }
-        let fm = FileManager.default
-        try? fm.removeItem(at: dest)
-        do { try fm.moveItem(at: location, to: dest) } catch {
-            let done = downloadDone; downloadDone = nil
-            done?(error)
-        }
-    }
-
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         session.finishTasksAndInvalidate()
+        try? partHandle?.close(); partHandle = nil
+        var err = httpError ?? error
+        if err == nil, let part = partURL, let dest = downloadDest {
+            let fm = FileManager.default
+            let size = ((try? fm.attributesOfItem(atPath: part.path)[.size]) as? NSNumber)?.int64Value ?? 0
+            if expected > 0 && size != expected {
+                err = LLMError.message(L("Скачалось не полностью, попробуйте ещё раз", "The download is incomplete, please try again"))
+            } else {
+                try? fm.removeItem(at: dest)
+                do { try fm.moveItem(at: part, to: dest) } catch { err = error }
+            }
+        }
         let done = downloadDone; downloadDone = nil
-        done?(error)
+        done?(err)
     }
 
     func cancelDownload() {
         session?.invalidateAndCancel()
         session = nil
+    }
+
+    /// Недокачанное при запуске. Включено — оставляем «.part» для докачки и подбираем
+    /// куски модели, брошенные старыми версиями во временной папке (их узнаём по
+    /// сигнатуре GGUF); выключено — удаляем всё недокачанное.
+    func cleanupPartials(keepForResume: Bool) {
+        let fm = FileManager.default
+        let dest = modelsDir.appendingPathComponent(Self.model.file)
+        let part = Self.partURL(for: dest)
+        let size: (URL) -> Int64 = { ((try? fm.attributesOfItem(atPath: $0.path)[.size]) as? NSNumber)?.int64Value ?? 0 }
+        // старые версии качали через системную временную папку и бросали там куски по гигабайту
+        let tmp = URL(fileURLWithPath: NSTemporaryDirectory())
+        var orphans: [URL] = []
+        for f in (try? fm.contentsOfDirectory(at: tmp, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        where f.lastPathComponent.hasPrefix("CFNetworkDownload_") && f.pathExtension == "tmp" {
+            let mod = (try? f.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date()
+            guard Date().timeIntervalSince(mod) > 60,                         // не трогаем то, что сейчас пишется
+                  let h = try? FileHandle(forReadingFrom: f) else { continue }
+            let magic = h.readData(ofLength: 4); try? h.close()
+            if magic == Data("GGUF".utf8) { orphans.append(f) }
+        }
+        if keepForResume, !fm.fileExists(atPath: dest.path),
+           let best = orphans.max(by: { size($0) < size($1) }), size(best) > size(part) {
+            ensureRoot()
+            try? fm.createDirectory(at: modelsDir, withIntermediateDirectories: true)
+            try? fm.removeItem(at: part)
+            if (try? fm.moveItem(at: best, to: part)) != nil { orphans.removeAll { $0 == best } }
+        }
+        for f in orphans { try? fm.removeItem(at: f) }
+        if !keepForResume || fm.fileExists(atPath: dest.path) {
+            try? fm.removeItem(at: part)
+            try? fm.removeItem(at: Self.partURL(for: root.appendingPathComponent("llama.cpp.tar.gz")))
+        }
     }
 
     /// Удалить всё: модель, сервер, настройки (выключили проверку текста).

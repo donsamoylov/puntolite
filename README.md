@@ -1,12 +1,13 @@
 <p align="center">
-  <img src="Resources/icon.svg" width="128" alt="PuntoLite — fix keyboard language switching delay on Mac">
+  <img src="Resources/icon.svg" width="128" alt="PuntoLite — проверка орфографии, перефразирование и исправление раскладки на Mac офлайн">
 </p>
 
 <h1 align="center">PuntoLite</h1>
 
 <p align="center">
-  <b>Мгновенная смена языка на Mac — без задержки и пропущенных букв.</b><br>
-  <b>Fix the Mac keyboard language switch delay — switch input source instantly.</b>
+  <b>Текст без ошибок и на нужном языке — бесплатно и офлайн.</b><br>
+  Проверка текста и перефразирование локальной нейросетью, исправление раскладки <code>ghbdtn → привет</code> и смена языка без задержки.<br>
+  <b>Free offline grammar check, rewrites and keyboard layout fixer for Mac.</b>
 </p>
 
 <p align="center">
@@ -14,38 +15,52 @@
   &nbsp;·&nbsp; <a href="#english">English</a>
 </p>
 
+<p align="center">
+  <img src="docs/ai-check-ru.jpg" width="860" alt="PuntoLite AI Check: проверка орфографии и пунктуации на русском, исправление и три варианта перефразирования — нативно, формально, неформально">
+</p>
+
 ---
 
-## Не переключается язык на Mac? Переключается с задержкой?
+## Что умеет
 
-Самая частая жалоба пользователей Mac: нажимаешь **кнопку смены языка (🌐 / Fn или Caps Lock)**, начинаешь печатать — а первые буквы уходят **на старом языке**. Язык то переключается, то нет, то с задержкой в полсекунды.
+| # | Функция | Клавиши | Что делает |
+|---|---|---|---|
+| 1 | **AI Check / Rephrase** — проверка и перефразирование | **⌃⌥** (Control + Option) | Выделили текст в любом приложении — ошибки подчёркнуты, рядом готовое исправление и три перефраза: **«Нативно», «Формально», «Неформально»**. Русский и английский. Нейросеть работает прямо на Mac, текст никуда не уходит |
+| 2 | **Исправление раскладки** | **⌥** (Option) | `ghbdtn` → `привет`, `руддщ` → `hello`. Без выделения находит и чинит только слова, набранные не в той раскладке |
+| 3 | **Только последнее слово** | **⌥ Пробел** | Конвертирует одно слово перед курсором |
+| 4 | **Смена языка без задержки** | **Fn (🌐)** | Убирает системную задержку macOS: язык меняется с первого нажатия, первые буквы не теряются. Любые языки |
 
-Это не поломка. macOS **специально притормаживает** кнопку смены языка, чтобы отсеять случайные нажатия. При быстром наборе эта задержка съедает первые символы, и текст печатается не на том языке.
+### 1. AI Check / Rephrase — как Grammarly, только офлайн и с русским
 
-**PuntoLite убирает задержку.** Кнопка 🌐 / Fn переключает язык **сразу, с первого нажатия**. Работает с любыми языками и раскладками, а после настройки — даже когда приложение закрыто.
+Выделите текст в Telegram, Slack, почте, браузере, Notes — где угодно — и нажмите и отпустите **Control + Option**:
 
-### Возможности
+- **ошибки подчёркнуты красным** — орфография, пунктуация, грамматика;
+- **исправление** ниже: правки зелёным, клик по правке — отменить её или вернуть;
+- **три перефраза**: «Нативно» — как сказал бы носитель, «Формально» — для начальника и клиентов, «Неформально» — расслабленно, как в чате с друзьями;
+- регистр и точку в конце не навязывает: написали с маленькой — с маленькой и останется;
+- **↩** — заменить выделенное (если текст не в поле ввода — скопировать), **1–3** — вставить перефраз, **Tab / ↑↓** — выбрать, значок справа — скопировать, **Esc** — закрыть.
 
-| | Для кого | Что делает |
-|---|---|---|
-| **Fn (🌐) — мгновенная смена языка** | все | Убирает системную задержку при переключении раскладки. Любые языки: английский, русский, украинский, немецкий, испанский, китайский и т.д. |
-| **Option (⌥) — исправить раскладку** | русский ⇄ английский | Исправляет текст, набранный не в той раскладке: `ghbdtn` → `привет`, `руддщ` → `hello`. Включается и выключается в меню |
-| **Option + Пробел — последнее слово** | русский ⇄ английский | Конвертирует только последнее слово перед курсором — до пробела или спецсимвола |
-| **⌃⌥ — AI Check / Rephrase** (по желанию) | русский, английский | Проверка выделенного текста локальной моделью, как упрощённый Grammarly: ошибки подчёркнуты, исправление и три перефраза — «Нативно», «Формально», «Неформально» |
+Работает на локальной модели **Qwen3.5 9B** (llama.cpp). Функция выключена по умолчанию: поставьте галочку в меню 文A → «AI Check / Rephrase», и PuntoLite один раз скачает модель (5,7 ГБ). Снимете галочку или удалите приложение — модель удалится. Лучше всего на Apple Silicon (M1 и новее).
 
-**Исправление раскладки по Option** (только для пары русский + английский):
+<p align="center">
+  <img src="docs/ai-check-en.jpg" width="760" alt="PuntoLite AI Check in English: grammar and spelling fix plus natural, formal and casual rewrites">
+</p>
+
+### 2–4. Раскладка и смена языка
+
+<p align="center">
+  <img src="docs/features-ru.jpg" width="760" alt="Исправление раскладки на Mac: ghbdtn → привет по Option, последнее слово по Option + Пробел, мгновенная смена языка по Fn">
+</p>
+
+**Исправление раскладки по Option** (пара русский + английский):
 - **выделили текст** → он конвертируется в другую раскладку;
 - **ничего не выделено** → PuntoLite находит в тексте до курсора слова, набранные не в той раскладке, и исправляет только их;
 - нажали ещё раз → всё вернулось как было;
-- **Option + Пробел** → конвертируется только последнее слово перед курсором (до пробела, точки, скобки и т.п.);
+- **Option + Пробел** → только последнее слово перед курсором (до пробела, точки, скобки и т.п.).
 
-**AI Check / Rephrase по ⌃⌥** (выключено по умолчанию):
-- включите в меню 文A → «AI Check / Rephrase» — PuntoLite один раз скачает модель Qwen3.5 9B (5,7 ГБ) в `~/Library/Application Support/LocalLLM`; модель работает локально, текст никуда не отправляется;
-- выделите текст и нажмите и отпустите **Control + Option** — рядом появится окно: ваш текст с подчёркнутыми ошибками, исправление и три варианта перефраза;
-- клик по правке — отменить / вернуть её; **Tab / ↑↓** — выбрать, **↩** — заменить выделенное (если текст не в поле ввода — скопировать), **1–3** — вставить перефраз, **Esc** — закрыть;
-- снимите галочку — модель удалится; удалите PuntoLite — модель тоже удалится.
+**Смена языка без задержки.** Нажимаете 🌐 / Fn, начинаете печатать — а первые буквы уходят на старом языке? Это не поломка: macOS специально притормаживает кнопку смены языка. PuntoLite убирает задержку — язык меняется сразу, с первого нажатия, для любых языков, и продолжает работать, даже когда приложение закрыто. Это переключатель «Мгновенная смена языка» в меню: выключите — вернётся стандартное поведение macOS.
 
-Бесплатная замена **Punto Switcher** для Mac, который больше не поддерживается. Работает офлайн, ничего никуда не отправляет.
+Бесплатная альтернатива **Punto Switcher** (больше не поддерживается на Mac) и **Grammarly** с русским языком. Открытый код, без аккаунтов и подписок.
 
 ### Установка
 
@@ -55,43 +70,52 @@
    xattr -dr com.apple.quarantine /Applications/PuntoLite.app
    ```
    Альтернатива без Терминала: запустите PuntoLite, затем **Системные настройки → Конфиденциальность и безопасность → внизу «Всё равно открыть»**.
-3. Запустите PuntoLite. Появится сообщение «Кнопка смены языка перенастроена» — проблема исправлена.
-4. Для исправления раскладки по Option разрешите доступ: **Конфиденциальность и безопасность → Универсальный доступ → PuntoLite**. Если пользуетесь только быстрой сменой языка, этот шаг не нужен.
+3. Запустите PuntoLite. Появится сообщение «Кнопка смены языка перенастроена».
+4. Для ⌥ и ⌃⌥ разрешите доступ: **Конфиденциальность и безопасность → Универсальный доступ → PuntoLite** (в меню будет подсказка). Если нужна только быстрая смена языка, этот шаг не нужен.
+5. Хотите AI Check — меню 文A → галочка «AI Check / Rephrase».
 
-PuntoLite живёт в строке меню (значок 文A), не занимает место в Dock и запускается вместе с Mac. Обновляется сам.
+PuntoLite живёт в строке меню (значок 文A), не занимает место в Dock, запускается вместе с Mac и обновляется сам.
 
 ### Вопросы
 
-**macOS пишет «PuntoLite повреждён» или «не удаётся проверить разработчика».** Выполните команду из шага 2 (`xattr -dr com.apple.quarantine /Applications/PuntoLite.app`) и запустите снова.
+**Это правда офлайн? Мой текст куда-то отправляется?** Нет. Модель скачивается один раз и работает на вашем Mac. В интернет PuntoLite ходит только за обновлениями и за самой моделью.
 
-**Apple Silicon (M1–M4) и Intel?** Да, одна сборка. Нужна macOS 13 Ventura или новее.
+**Сколько места и памяти нужно для AI Check?** Модель — 5,7 ГБ на диске; комфортно на Mac с 16 ГБ памяти. Модель лежит в `~/Library/Application Support/LocalLLM` — её могут использовать и другие приложения.
 
-**Fn+стрелки, Fn+F1–F12 работают?** Нет, кнопка Fn целиком отдана под смену языка. Вернуть как было: меню 文A → «Вернуть стандартную кнопку языка и выйти».
+**macOS пишет «PuntoLite повреждён» или «не удаётся проверить разработчика».** Выполните команду из шага 2 и запустите снова.
 
-**Язык снова переключается с задержкой?** Меню 文A → «Починить кнопку смены языка».
+**Apple Silicon (M1–M4) и Intel?** Да, одна сборка. Нужна macOS 13 Ventura или новее. AI Check быстрее всего на Apple Silicon.
+
+**Fn+стрелки, Fn+F1–F12 работают?** Пока включена «Мгновенная смена языка» — нет, кнопка Fn отдана под смену языка. Снимите галочку в меню — всё вернётся как было.
 
 **Платно?** Нет, бесплатно и с открытым кодом.
 
-<sub>переключение раскладки mac, не переключается язык на макбуке, задержка смены языка macos, язык переключается не с первого раза, кнопка глобус fn смена языка, caps lock смена языка задержка, punto switcher для mac, аналог punto switcher, caramba switcher альтернатива, исправить раскладку, ghbdtn привет</sub>
+<sub>punto switcher для mac, аналог punto switcher, caramba switcher альтернатива, исправить раскладку, ghbdtn привет, grammarly для русского языка, проверка орфографии mac, проверка пунктуации онлайн без интернета, перефразировать текст, рерайт текста нейросеть, переписать текст формально, исправить ошибки в тексте, локальная нейросеть mac, qwen mac, переключение раскладки mac, не переключается язык на макбуке, задержка смены языка macos, язык переключается не с первого раза, кнопка глобус fn смена языка</sub>
 
 ---
 
 <a id="english"></a>
 
-## Mac keyboard language switch delay — fixed
+## Offline Grammarly alternative + keyboard layout fixer for Mac
 
-Press the **Globe 🌐 / Fn key** (or Caps Lock) to change the input source on your Mac, start typing — and the first letters still come out in the **old language**? Language switching on macOS is **slow, laggy, or doesn't switch on the first press**?
+PuntoLite is a tiny free menu bar app for macOS:
 
-That's by design: macOS adds a **deliberate delay to the input source switch key** to ignore accidental presses. When you type fast, that delay eats the first characters.
+1. **AI Check / Rephrase — ⌃⌥.** Select text in any app and tap **Control + Option**: mistakes are underlined, a fix is ready (click any change to undo it), plus three rewrites — **natural, formal, casual**. English and Russian. Runs on a **local Qwen3.5 9B model** — nothing leaves your Mac. Off by default; the 5.7 GB model downloads only when you turn it on and is removed when you turn it off or delete the app.
+2. **Wrong layout fixer — ⌥.** Typed in the wrong keyboard layout? `ghbdtn` → `привет`, `руддщ` → `hello`. **⌥ Space** converts only the last word.
+3. **Instant language switch — Fn (🌐).** macOS deliberately delays the input source switch key, so the first letters come out in the old language. PuntoLite removes the delay for **any language pair**, and it keeps working even when the app is closed.
 
-**PuntoLite removes the delay.** The Globe / Fn key switches the keyboard language **instantly, on the first press** — for **any language pair** (English, Spanish, German, French, Ukrainian, Chinese, Japanese…). Once set up, it keeps working **even when the app is closed**.
+<p align="center">
+  <img src="docs/ai-check-en.jpg" width="760" alt="Offline grammar checker for Mac: spelling fix and natural, formal, casual rewrites with a local LLM">
+</p>
+<p align="center">
+  <img src="docs/features-en.jpg" width="760" alt="Mac keyboard layout fixer and instant input source switch with the Globe key">
+</p>
 
+- ✅ Grammar, spelling and punctuation check + rephrasing, fully offline
+- ✅ Wrong-layout fixer for Russian ⇄ English
 - ✅ Instant input source switching with the Globe / Fn key
-- ✅ Works with any keyboard layouts and languages
-- ✅ No lag, no missed first letters, no switching twice
-- ✅ Free, open source, offline, tiny menu bar app
+- ✅ Free, open source, no account, no subscription
 - ✅ Apple Silicon & Intel, macOS 13 Ventura and later
-- ✅ Optional **AI Check / Rephrase** (⌃⌥): select text, tap Control + Option — a local Qwen model (5.7 GB, downloaded only when you turn it on) underlines mistakes, suggests a fix and three rewrites: natural, formal, casual. Nothing leaves your Mac
 
 ### Install
 
@@ -101,15 +125,19 @@ That's by design: macOS adds a **deliberate delay to the input source switch key
    xattr -dr com.apple.quarantine /Applications/PuntoLite.app
    ```
    Or, without Terminal: launch PuntoLite, then **System Settings → Privacy & Security → Open Anyway**.
-3. Launch PuntoLite. You'll see **"Language switch key fixed"** — done.
+3. Launch PuntoLite. You'll see **"Language switch key fixed"**.
+4. For ⌥ and ⌃⌥, allow **Privacy & Security → Accessibility → PuntoLite**.
+5. Want AI Check? Menu bar 文A → check **AI Check / Rephrase**.
 
 **"PuntoLite is damaged and can't be opened"?** Run the `xattr` command from step 2 and launch it again.
 
-**Want the Fn key back?** Menu bar 文A → **Restore default Fn key and quit**.
+**Want the Fn key back?** Menu bar 文A → uncheck **Instant language switch**.
 
-<sub>mac keyboard language switch delay, macos input source switch lag, globe key language switch slow, fn key change language mac, caps lock language switch delay, macos keyboard layout switcher, switch input source instantly mac, language does not switch on first press mac</sub>
+<sub>offline grammarly alternative mac, local grammar checker, ai rephrase tool mac, paraphrasing tool offline, rewrite text formal casual, spell check mac offline, local llm mac app, qwen grammar, mac keyboard language switch delay, macos input source switch lag, globe key language switch slow, fn key change language mac, keyboard layout switcher macos, punto switcher mac alternative</sub>
 
 ---
+
+<sub>PuntoLite — независимый проект, не связан с ООО «Яндекс» и Grammarly Inc. Punto Switcher и Grammarly — товарные знаки их правообладателей, упоминаются только для сравнения. / PuntoLite is an independent project, not affiliated with Yandex or Grammarly Inc.; Punto Switcher and Grammarly are trademarks of their respective owners.</sub>
 
 ## Для разработчиков / For developers
 

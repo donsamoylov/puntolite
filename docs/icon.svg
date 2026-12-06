@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3AA0FF"/><stop offset=".55" stop-color="#0A84FF"/><stop offset="1" stop-color="#0058E0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".28" cy=".2" r=".7">
+      <stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".18"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".22"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E6F0FF"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A8CFF"/><stop offset="1" stop-color="#0060F0"/>
+    </linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#00307F" flood-opacity=".45"/>
+    </filter>
+    <filter id="sh2" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#00307F" flood-opacity=".25"/>
+    </filter>
+  </defs>
+
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#glow)"/>
+  <rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="url(#rim)" stroke-width="4"/>
+
+  <!-- заднее облачко: стекло, «Я», хвостик влево -->
+  <g filter="url(#sh2)" transform="translate(-6 -22) rotate(-8 400 400)">
+    <path fill="url(#glass)" stroke="#fff" stroke-opacity=".6" stroke-width="3"
+          d="M262 230h300a84 84 0 0 1 84 84v150a84 84 0 0 1-84 84H352l-82 62a8 8 0 0 1-13-8l12-54h-7a84 84 0 0 1-84-84V314a84 84 0 0 1 84-84z"/>
+    <text x="372" y="420" text-anchor="middle" font-family="Helvetica Neue" font-weight="800" font-size="200" fill="#fff">Я</text>
+  </g>
+
+  <!-- переднее облачко: белое, «A», хвостик вправо -->
+  <g filter="url(#sh)" transform="translate(-24 -28)">
+    <path fill="url(#front)"
+          d="M470 420h300a90 90 0 0 1 90 90v160a90 90 0 0 1-90 90h-34l8 46a8 8 0 0 1-13 8l-80-54H470a90 90 0 0 1-90-90V510a90 90 0 0 1 90-90z"/>
+  </g>
+  <text x="596" y="652" text-anchor="middle" font-family="Helvetica Neue" font-weight="800" font-size="250" fill="url(#ink)">A</text>
+
+  <!-- искра AI -->
+  <g fill="#fff" filter="url(#sh2)">
+    <path d="M780 168c8 52 26 70 78 78-52 8-70 26-78 78-8-52-26-70-78-78 52-8 70-26 78-78z"/>
+    <path d="M858 330c4 24 12 32 36 36-24 4-32 12-36 36-4-24-12-32-36-36 24-4 32-12 36-36z" opacity=".85"/>
+  </g>
+</svg>

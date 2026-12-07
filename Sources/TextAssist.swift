@@ -1134,16 +1134,11 @@ final class AssistPopup: NSObject {
     private var revealTimer: Timer?
     func setVariants(_ v: [(label: String, text: String)]) {
         variants = v
-        revealTimer?.invalidate()
-        shownVariants = v.isEmpty ? 0 : 1
+        shownVariants = v.count
+        fadeKeys.formUnion(v.indices.map { "v\($0)" })
         render()
-        guard v.count > 1 else { return }
-        revealTimer = Timer.scheduledTimer(withTimeInterval: 0.09, repeats: true) { [weak self] t in
-            guard let self = self, let vs = self.variants, self.shownVariants < vs.count else { t.invalidate(); return }
-            self.shownVariants += 1
-            self.render()
-        }
     }
+
 
     /// Переводы выезжают по одному, как перефразы.
     private var transTimer: Timer?
@@ -1151,11 +1146,13 @@ final class AssistPopup: NSObject {
         translations = v
         transTimer?.invalidate()
         shownTranslations = v.isEmpty ? 0 : 1
+        if !v.isEmpty { fadeKeys.insert("t0") }
         render()
         guard v.count > 1 else { return }
         transTimer = Timer.scheduledTimer(withTimeInterval: 0.09, repeats: true) { [weak self] t in
             guard let self = self, let vs = self.translations, self.shownTranslations < vs.count else { t.invalidate(); return }
             self.shownTranslations += 1
+            self.fadeKeys.insert("t\(self.shownTranslations - 1)")
             self.render()
         }
     }
@@ -1200,6 +1197,22 @@ final class AssistPopup: NSObject {
     }
 
     /// Строка-заглушка ровно такого размера, как строка исправления с этим текстом.
+    /// Строка-вариант в стиле исправления: тот же шрифт и плашка, клик — вставить, значок — копировать.
+    /// Проявляется только при первом появлении (ключ в fadeKeys), а не при каждой перерисовке.
+    private func textRow(_ v: String, key: String) -> ChoiceRow {
+        let (t, _) = Diff.interactive([.same(v.trimmingCharacters(in: .whitespacesAndNewlines))], accepted: [true])
+        let hv = HunkTextView(width: width - 28 - 8 - Self.copyGutter)
+        hv.set(t, ranges: [])
+        hv.onOther = { [weak self] in self?.onPick?(v) }
+        let vr = row(view: hv)
+        vr.onClick = { [weak self] in self?.onPick?(v) }
+        vr.enableCopy { v }
+        if fadeKeys.remove(key) != nil { fadeIn(vr) }
+        return vr
+    }
+    private var fadeKeys = Set<String>()
+    static var styleLabels: [String] { TextAssist.styles.map { $0.label } }
+
     private func placeholderRow(_ text: String) -> ChoiceRow {
         let (t, _) = Diff.interactive([.same(text.trimmingCharacters(in: .whitespacesAndNewlines))], accepted: [true])
         let m = NSMutableAttributedString(attributedString: t)
@@ -1263,34 +1276,31 @@ final class AssistPopup: NSObject {
                                 (.translate, L("Перевод", "Translate")),
                                 (.rephrase, L("Перефраз", "Rephrase"))], selected: tab)
         bar.onSelect = { [weak self] t in self?.switchTab(to: t) }
-        let header: (Int, String) -> NSMutableAttributedString = { i, label in
-            NSMutableAttributedString(string: "\(i + 1)  \(label.uppercased())\n", attributes: [
-                .font: NSFont.systemFont(ofSize: 10, weight: .semibold), .foregroundColor: NSColor.secondaryLabelColor])
-        }
-        let bodyAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor.labelColor]
         switch tab {
         case .fix:
             choices = []
         case .rephrase:
-            if let variants = variants {
-                choices = variants.prefix(shownVariants).map { $0.text }
-                if variants.isEmpty {
-                    reph.append(hint(L("Не получилось подобрать варианты", "Couldn't suggest rewrites")))
-                }
-                for (i, item) in variants.prefix(shownVariants).enumerated() {
-                    let s = header(i, item.label)
-                    s.append(NSAttributedString(string: item.text.trimmingCharacters(in: .whitespacesAndNewlines), attributes: bodyAttrs))
-                    let v = item.text
-                    let vr = row(s) { [weak self] in self?.onPick?(v) }
-                    vr.enableCopy { v }
-                    if i == shownVariants - 1 { fadeIn(vr) }
-                    reph.append(vr)
-                    rephItems.append((vr, { v }))
-                    rephKeys.append("v\(i)")
-                }
-            } else {
+            // Как у исправления и перевода: подпись + строка. Пока ждём — заглушки той же
+            // высоты на все три стиля; ответ встаёт на их место разом, без подёргиваний.
+            if let variants = variants, variants.isEmpty {
                 choices = []
-                reph.append(pulsing(hint(L("Перефразирую…", "Rephrasing…"))))
+                reph.append(hint(L("Не получилось подобрать варианты", "Couldn't suggest rewrites")))
+            } else {
+                let vs = variants ?? []
+                choices = vs.map { $0.text }
+                let labels = variants == nil ? Self.styleLabels : vs.map { $0.label }
+                for (i, label) in labels.enumerated() {
+                    reph.append(title(label))
+                    if i < vs.count {
+                        let v = vs[i].text
+                        let vr = textRow(v, key: "v\(i)")
+                        reph.append(vr)
+                        rephItems.append((vr, { v }))
+                        rephKeys.append("v\(i)")
+                    } else {
+                        reph.append(pulsing(placeholderRow(origText)))
+                    }
+                }
             }
         case .translate:
             if translationTargets.isEmpty {
@@ -1313,14 +1323,7 @@ final class AssistPopup: NSObject {
                     reph.append(title(label))
                     if i < shown {
                         let v = ts[i].text
-                        let (t, _) = Diff.interactive([.same(v.trimmingCharacters(in: .whitespacesAndNewlines))], accepted: [true])
-                        let hv = HunkTextView(width: width - 28 - 8 - Self.copyGutter)
-                        hv.set(t, ranges: [])
-                        hv.onOther = { [weak self] in self?.onPick?(v) }
-                        let vr = row(view: hv)
-                        vr.onClick = { [weak self] in self?.onPick?(v) }
-                        vr.enableCopy { v }
-                        if i == shown - 1 { fadeIn(vr) }
+                        let vr = textRow(v, key: "t\(i)")
                         reph.append(vr)
                         rephItems.append((vr, { v }))
                         rephKeys.append("t\(i)")

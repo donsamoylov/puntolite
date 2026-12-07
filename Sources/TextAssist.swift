@@ -1277,18 +1277,19 @@ final class AssistPopup: NSObject {
             NSAttributedString(string: t.trimmingCharacters(in: .whitespacesAndNewlines),
                                attributes: [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor.secondaryLabelColor])
         }
+        var srcText = plain(origText)                           // ваш текст — внизу, у дальнего края
         switch fixState {
         case .loading:
             // Сразу занимаем итоговое место: ваш текст + мигающая заглушка той же высоты,
             // что и будущее исправление — когда оно придёт, ничего не сдвинется.
-            fix.append(original(plain(origText)))
+            fix.append(title(L("Исправлено", "Corrected")))
             fix.append(pulsing(placeholderRow(origText)))
         case .failed(let msg):
             fix.append(body(NSAttributedString(string: msg, attributes: [.font: NSFont.systemFont(ofSize: 13),
                                                                         .foregroundColor: NSColor.labelColor])))
         case .done where segs.isEmpty:
             // та же раскладка, что и при правках, — чтобы не прыгало
-            fix.append(original(plain(origText)))
+            fix.append(title(L("Исправлено", "Corrected")))
             let ok = NSMutableAttributedString(attributedString: Diff.interactive([.same(origText.trimmingCharacters(in: .whitespacesAndNewlines))], accepted: [true]).0)
             ok.insert(NSAttributedString(
                 string: "✓ ", attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: NSColor.systemGreen]), at: 0)
@@ -1298,7 +1299,8 @@ final class AssistPopup: NSObject {
             okRow.onClick = nil
             fix.append(okRow)
         case .done:
-            fix.append(original(Diff.original(segs)))               // ваш текст, ошибки подчёркнуты
+            fix.append(title(L("Исправлено", "Corrected")))
+            if tab == .fix { srcText = Diff.original(segs) }      // ваш текст, ошибки подчёркнуты
             let hv = HunkTextView(width: width - 28 - 8 - Self.copyGutter)
             hv.onHunk = { [weak self] k in self?.toggleHunk(k) }
             hv.onOther = { [weak self] in if let f = self?.fixedText { self?.onPick?(f) } }
@@ -1351,7 +1353,6 @@ final class AssistPopup: NSObject {
             } else {
                 // Как у исправления: ваш текст сверху, под ним по строке на язык.
                 // Пока перевода нет — мигающая заглушка той же высоты, чтобы ничего не прыгало.
-                reph.append(original(plain(origText)))
                 let ts = translations ?? []
                 let shown = translations == nil ? 0 : shownTranslations
                 choices = ts.prefix(shown).map { $0.text }
@@ -1377,12 +1378,16 @@ final class AssistPopup: NSObject {
         // Вкладки — у самого текста (не двигаются), содержимое выбранной растёт в дальнюю сторону.
         if tab != .fix { fix = []; fixItems = [] }
         let fixKeys = fixItems.map { _ in "fix" }
+        // Порядок от вкладок: результат (исправление / переводы / перефразы), в самом конце — ваш текст.
+        var srcLabel = L("Ваш текст", "Your text")
+        if tab == .translate { srcLabel += " · " + Languages.detect(origText).displayName }
+        let src: [NSView] = { if case .failed = fixState, tab == .fix { return [] }; return [title(srcLabel), original(srcText)] }()
         let rows: [NSView]
         if opensAbove {                                         // окно над текстом: ближний край — нижний
-            rows = reph + fix + [bar]
+            rows = src + reph + fix + [bar]
             items = rephItems + fixItems; itemKeys = rephKeys + fixKeys
         } else {
-            rows = [bar] + fix + reph
+            rows = [bar] + fix + reph + src
             items = fixItems + rephItems; itemKeys = fixKeys + rephKeys
         }
         setRows(rows, header: false)

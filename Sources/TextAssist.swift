@@ -587,6 +587,16 @@ final class ChoiceRow: NSView {
     }
 }
 
+/// Плотная подложка облачка цветом окна (светлая/тёмная по теме). Без неё полупрозрачный
+/// материал над белой страницей становится светло-серым, и белый текст тёмной темы не видно.
+final class TintView: NSView {
+    override var wantsUpdateLayer: Bool { true }
+    override func updateLayer() {
+        layer?.backgroundColor = NSColor.windowBackgroundColor.withAlphaComponent(0.9).cgColor
+    }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
 /// Подложка под ваш исходный текст: бледнее строк-вариантов, с теми же отступами.
 final class PlateView: NSView {
     override func draw(_ dirtyRect: NSRect) {
@@ -695,6 +705,10 @@ final class AssistPopup: NSObject {
         fx.blendingMode = .behindWindow
         fx.wantsLayer = true
         p.contentView = fx
+        let tint = TintView(frame: fx.bounds)
+        tint.wantsLayer = true
+        tint.autoresizingMask = [.width, .height]
+        fx.addSubview(tint)
         let border = CAShapeLayer()
         border.fillColor = nil
         border.lineWidth = 1

@@ -590,8 +590,8 @@ final class ChoiceRow: NSView {
 /// Цвета подписей во всплывашке: плотнее системных secondary/tertiary,
 /// чтобы читались и на полупрозрачном фоне над светлой страницей.
 extension NSColor {
-    static var popupSecondary: NSColor { NSColor.labelColor.withAlphaComponent(0.72) }
-    static var popupTertiary: NSColor { NSColor.labelColor.withAlphaComponent(0.5) }
+    static var popupSecondary: NSColor { NSColor.labelColor.withAlphaComponent(0.86) }
+    static var popupTertiary: NSColor { NSColor.labelColor.withAlphaComponent(0.66) }
 }
 
 /// Подложка под ваш исходный текст: бледнее строк-вариантов, с теми же отступами.

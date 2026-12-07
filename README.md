@@ -25,7 +25,7 @@
 
 | # | Функция | Клавиши | Что делает |
 |---|---|---|---|
-| 1 | **AI Check / Rephrase** — проверка и перефразирование | **⌃⌥** (Control + Option) | Выделили текст в любом приложении — ошибки подчёркнуты, рядом готовое исправление и три перефраза: **«Нативно», «Формально», «Неформально»** — или вкладка **«Перевод»** на ваш язык. Русский и английский. Нейросеть работает прямо на Mac, текст никуда не уходит |
+| 1 | **AI Check / Rephrase** — проверка и перефразирование | **⌃⌥** (Control + Option) | Выделили текст в любом приложении — ошибки подчёркнуты, рядом готовое исправление и три перефраза: **«Нативно», «Формально», «Неформально»** — или вкладка **«Перевод»** сразу на все ваши языки. Русский и английский. Нейросеть работает прямо на Mac, текст никуда не уходит |
 | 2 | **Исправление раскладки** | **⌥** (Option) | `ghbdtn` → `привет`, `руддщ` → `hello`. Без выделения находит и чинит только слова, набранные не в той раскладке |
 | 3 | **Только последнее слово** | **⌥ Пробел** | Конвертирует одно слово перед курсором |
 | 4 | **Смена языка без задержки** | **Fn (🌐)** | Убирает системную задержку macOS: язык меняется с первого нажатия, первые буквы не теряются. Любые языки |
@@ -38,8 +38,7 @@
 - **исправление** ниже: правки зелёным, клик по правке — отменить её или вернуть;
 - **три перефраза**: «Нативно» — как сказал бы носитель, «Формально» — для начальника и клиентов, «Неформально» — расслабленно, как в чате с друзьями;
 - регистр и точку в конце не навязывает: написали с маленькой — с маленькой и останется;
-- **вкладки «Корректировка» и «Перевод»** (**← →**): перевод всегда на ваш язык (меню PuntoLite → «Мой язык»), а текст, который уже на нём, — на английский. Выбранная вкладка запоминается, и модель считает только её — так быстрее;
-- **«Мой язык»** — один на всё: на него переводим, с ним в паре исправляем раскладку. Русский, украинский или английский;
+- **вкладки «Корректировка» и «Перевод»** (**← →**): перевод — списком, на все языки ваших раскладок, кроме языка самого текста. В меню PuntoLite → «Языки перевода» можно добавить ещё (немецкий, французский, испанский, китайский…) или убрать лишние. Выбранная вкладка запоминается, и модель считает только её — так быстрее;
 - **↩** — заменить выделенное (если текст не в поле ввода — скопировать), **1–3** — вставить перефраз, **Tab / ↑↓** — выбрать, значок справа — скопировать, **Esc** — закрыть.
 
 Работает на локальной модели **Qwen3.5 9B** (llama.cpp). Функция выключена по умолчанию: поставьте галочку в меню PuntoLite → «AI Check / Rephrase», и PuntoLite один раз скачает модель (5,7 ГБ). Снимете галочку или удалите приложение — модель удалится. Лучше всего на Apple Silicon (M1 и новее).
@@ -54,9 +53,10 @@
   <img src="docs/features-ru.jpg" width="760" alt="Исправление раскладки на Mac: ghbdtn → привет по Option, последнее слово по Option + Пробел, мгновенная смена языка по Fn">
 </p>
 
-**Исправление раскладки по Option** (пара русский + английский):
+**Исправление раскладки по Option** (по всем вашим раскладкам: русская, английская, украинская…):
 - **выделили текст** → он конвертируется в другую раскладку;
 - **ничего не выделено** → PuntoLite находит в тексте до курсора слова, набранные не в той раскладке, и исправляет только их;
+- **нажали ⌥ ещё раз** → те же слова уходят в следующую раскладку по кругу, а после последней возвращаются как было;
 - нажали ещё раз → всё вернулось как было;
 - **Option + Пробел** → только последнее слово перед курсором (до пробела, точки, скобки и т.п.).
 
@@ -102,7 +102,7 @@ PuntoLite живёт в строке меню (значок с двумя обл
 
 PuntoLite is a tiny free menu bar app for macOS:
 
-1. **AI Check / Rephrase — ⌃⌥.** Select text in any app and tap **Control + Option**: mistakes are underlined, a fix is ready (click any change to undo it), plus three rewrites — **natural, formal, casual** — or a **Translate** tab (← →) that always translates into *your* language (PuntoLite menu → My language: English, Russian or Ukrainian; text already in it goes to English). The chosen tab is remembered and only it is computed. English and Russian. Runs on a **local Qwen3.5 9B model** — nothing leaves your Mac. Off by default; the 5.7 GB model downloads only when you turn it on and is removed when you turn it off or delete the app.
+1. **AI Check / Rephrase — ⌃⌥.** Select text in any app and tap **Control + Option**: mistakes are underlined, a fix is ready (click any change to undo it), plus three rewrites — **natural, formal, casual** — or a **Translate** tab (← →) with translations into every language of your keyboards except the text's own (add or remove languages in PuntoLite menu → Translation languages). The chosen tab is remembered and only it is computed. English and Russian. Runs on a **local Qwen3.5 9B model** — nothing leaves your Mac. Off by default; the 5.7 GB model downloads only when you turn it on and is removed when you turn it off or delete the app.
 2. **Wrong layout fixer — ⌥.** Typed in the wrong keyboard layout? `ghbdtn` → `привет`, `руддщ` → `hello`. **⌥ Space** converts only the last word.
 3. **Instant language switch — Fn (🌐).** macOS deliberately delays the input source switch key, so the first letters come out in the old language. PuntoLite removes the delay for **any language pair**, and it keeps working even when the app is closed.
 

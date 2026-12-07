@@ -31,7 +31,7 @@ func L(_ ru: String, _ en: String) -> String { isRussianUI ? ru : en }
 final class KbLayout {
     let source: TISInputSource
     let id: String
-    let lang: String                       // "en" / "ru"
+    let lang: String                       // "en", "ru", "uk", "de"…
     // table[mods][keycode]; mods: bit0 = shift, bit1 = caps lock
     var table = [[String]](repeating: [String](repeating: "", count: 128), count: 4)
     // символ → (keycode, mods)
@@ -79,22 +79,19 @@ final class KbLayout {
     }
 }
 
-func findLayouts() -> (KbLayout, KbLayout)? {
+/// Все включённые раскладки — по одной на язык, в порядке списка источников ввода.
+func findLayouts() -> [KbLayout] {
     let filter = [kTISPropertyInputSourceType as String: kTISTypeKeyboardLayout as String] as CFDictionary
-    guard let raw = TISCreateInputSourceList(filter, false) else { return nil }
-    let list = raw.takeRetainedValue() as NSArray as! [TISInputSource]
-    var en: KbLayout?
-    var ru: KbLayout?
-    for src in list {
-        guard let lp = TISGetInputSourceProperty(src, kTISPropertyInputSourceLanguages) else { continue }
-        let langs = Unmanaged<CFArray>.fromOpaque(lp).takeUnretainedValue() as? [String] ?? []
-        guard let first = langs.first else { continue }
-        let (lat, cyr) = (Languages.pair[0].code, Languages.pair[1].code)   // общий список языков — Languages.swift
-        if first.hasPrefix(lat), en == nil { en = KbLayout(source: src, lang: lat) }
-        if first.hasPrefix(cyr), ru == nil { ru = KbLayout(source: src, lang: cyr) }
+    guard let raw = TISCreateInputSourceList(filter, false) else { return [] }
+    var out: [KbLayout] = []
+    for src in raw.takeRetainedValue() as NSArray as! [TISInputSource] {
+        guard let lp = TISGetInputSourceProperty(src, kTISPropertyInputSourceLanguages),
+              let first = (Unmanaged<CFArray>.fromOpaque(lp).takeUnretainedValue() as? [String])?.first else { continue }
+        let base = Lang(code: first).base
+        guard !out.contains(where: { $0.lang == base }), let k = KbLayout(source: src, lang: base) else { continue }
+        out.append(k)
     }
-    if let en = en, let ru = ru { return (en, ru) }
-    return nil
+    return out
 }
 
 // MARK: - Проверка слов (встроенные словари macOS)
@@ -104,14 +101,14 @@ final class Speller {
 
     init() {
         let avail = NSSpellChecker.shared.availableLanguages
-        for l in Languages.pair.map({ $0.code }) {
+        for l in Languages.installed().map({ $0.base }) {
             codes[l] = avail.first(where: { $0 == l }) ?? avail.first(where: { $0.hasPrefix(l) }) ?? l
         }
     }
 
     func isWord(_ w: String, _ lang: String) -> Bool {
         guard !w.isEmpty else { return false }
-        let wantCyr = Languages.byCode(lang)?.isCyrillic ?? false
+        let wantCyr = Lang(code: lang).isCyrillic
         for sc in w.unicodeScalars where CharacterSet.letters.contains(sc) {
             if isCyr(sc) != wantCyr { return false }
         }
@@ -143,6 +140,7 @@ struct TextFix {
     let start: Int              // индекс Character, с которого заменяем
     let newText: String         // новый текст от start до конца
     let flipped: [Range<Int>]   // сконвертированные слова (индексы Character)
+    let dsts: [Int]             // в какую раскладку ушло каждое из них
     let finalLayout: Int?       // раскладка, которую включить после исправления
 }
 
@@ -186,8 +184,8 @@ final class App: NSObject, NSApplicationDelegate {
     var isReturningUser = false                          // приложение уже запускалось раньше
     var curSourceID: String?                             // текущий язык ввода
     var prevSourceID: String?                            // предыдущий — куда вернуться по Fn
-    var hasRussian: Bool { !layouts.isEmpty }
-    /// Исправление раскладки — базовая функция, всегда включена (если есть RU + EN).
+    var hasRussian: Bool { layouts.count >= 2 }          // есть что исправлять: две раскладки и больше
+    /// Исправление раскладки — базовая функция, всегда включена (если раскладок две и больше).
     let fixEnabled = true
     var layoutFixActive: Bool { hasRussian && fixEnabled && !paused }
     var assistActive: Bool { assistEnabled && !paused }
@@ -198,30 +196,39 @@ final class App: NSObject, NSApplicationDelegate {
     }
     let assist = TextAssist()
     var assistItem: NSMenuItem?
-    var langItem: NSMenuItem?
+    var transItem: NSMenuItem?
 
-    /// «Мой язык»: на него переводим, с ним в паре исправляем раскладку.
-    func updateLangMenu() {
-        guard let item = langItem, let sub = item.submenu else { return }
-        let me = Languages.mine
+    /// «Языки перевода»: по умолчанию — языки клавиатур; можно добавить базовые и убрать лишние.
+    func updateTransMenu() {
+        guard let item = transItem, let sub = item.submenu else { return }
+        let on = Languages.translationLanguages()
+        let kb = Languages.installed()
         sub.removeAllItems()
-        for l in Languages.installed() {
-            let i = NSMenuItem(title: l.nativeName, action: #selector(pickLanguage(_:)), keyEquivalent: "")
+        let head = NSMenuItem(title: L("С клавиатур", "From keyboards"), action: nil, keyEquivalent: "")
+        head.isEnabled = false
+        sub.addItem(head)
+        let addItem: (Lang) -> Void = { l in
+            let i = NSMenuItem(title: l.displayName, action: #selector(self.toggleTransLang(_:)), keyEquivalent: "")
             i.target = self
             i.representedObject = l.code
-            i.state = l == me ? .on : .off
+            i.state = on.contains { $0.base == l.base } ? .on : .off
             sub.addItem(i)
         }
-        setTitle(item, L("Мой язык: ", "My language: ") + me.nativeName,
-                 L("Перевод — на него, раскладка — в паре с ним", "Translate into it, fix layouts with it"))
+        kb.forEach(addItem)
+        sub.addItem(.separator())
+        let head2 = NSMenuItem(title: L("Ещё языки", "More languages"), action: nil, keyEquivalent: "")
+        head2.isEnabled = false
+        sub.addItem(head2)
+        Languages.common.filter { c in !kb.contains { $0.base == c.base } }.forEach(addItem)
+        setTitle(item, L("Языки перевода", "Translation languages"),
+                 on.map { $0.displayName }.joined(separator: ", "))
+        item.isHidden = !assistEnabled
     }
 
-    @objc func pickLanguage(_ sender: NSMenuItem) {
-        guard let c = sender.representedObject as? String, let l = Languages.byCode(c) else { return }
-        Languages.mine = l
-        if let pair = findLayouts() { layouts = [pair.0, pair.1] } else { layouts = [] }
-        speller = Speller()
-        updateLangMenu()
+    @objc func toggleTransLang(_ sender: NSMenuItem) {
+        guard let c = sender.representedObject as? String else { return }
+        Languages.setTranslation(Lang(code: c), on: sender.state != .on)
+        updateTransMenu()
     }
     var accessSeparator: NSMenuItem?
 
@@ -394,6 +401,7 @@ final class App: NSObject, NSApplicationDelegate {
         let llm = LocalLLM.shared
         fnItem?.state = fnFixEnabled ? .on : .off
         assistItem?.state = assistEnabled ? .on : .off
+        updateTransMenu()
         let assistSub: String
         if llm.downloading {
             assistSub = L("Скачивается модель… ", "Downloading the model… ") + "\(Int(llm.progress * 100))%"
@@ -480,7 +488,7 @@ final class App: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if moveToApplicationsIfNeeded() { return }
         isReturningUser = UserDefaults.standard.bool(forKey: "fnSetupDone")
-        if let pair = findLayouts() { layouts = [pair.0, pair.1] }   // RU+EN есть — доступно исправление раскладки
+        layouts = findLayouts()                                        // все раскладки — исправление ходит по ним по кругу
 
         if fnFixEnabled && FnSetup.ensure() {
             let extra = hasRussian
@@ -533,12 +541,12 @@ final class App: NSObject, NSApplicationDelegate {
         ai.target = self
         menu.addItem(ai)
         assistItem = ai
-
-        let langI = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-        langI.submenu = NSMenu()
-        menu.addItem(langI)
-        langItem = langI
-        updateLangMenu()
+        let tl = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+        tl.submenu = NSMenu()
+        tl.submenu?.delegate = self
+        menu.addItem(tl)
+        transItem = tl
+        updateTransMenu()
 
         menu.addItem(.separator())
         pauseItem = NSMenuItem(title: L("Пауза", "Pause"), action: #selector(togglePause), keyEquivalent: "")
@@ -566,6 +574,10 @@ final class App: NSObject, NSApplicationDelegate {
         DistributedNotificationCenter.default().addObserver(
             self, selector: #selector(sourceChanged),
             name: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String),
+            object: nil, suspensionBehavior: .deliverImmediately)
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(layoutsChanged),
+            name: NSNotification.Name(kTISNotifyEnabledKeyboardInputSourcesChanged as String),
             object: nil, suspensionBehavior: .deliverImmediately)
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(resetBuffer),
@@ -663,7 +675,7 @@ final class App: NSObject, NSApplicationDelegate {
                         pendingFix = false
                         DispatchQueue.main.async { self.fnSpace() }
                     } else if !fnUsed && Date().timeIntervalSince(fnTime) < 0.6 {
-                        DispatchQueue.main.async { if self.hasRussian { self.select(self.currentIndex() == 0 ? 1 : 0) } }
+                        DispatchQueue.main.async { if self.hasRussian { self.select((self.currentIndex() + 1) % self.layouts.count) } }
                     }
                 }
             }
@@ -705,6 +717,7 @@ final class App: NSObject, NSApplicationDelegate {
             if optDown { optUsed = true }                      // ⌥+клик
             if comboDown { comboUsed = true }
             buffer.removeAll()
+            cycle = nil
             return pass
 
         default:
@@ -713,6 +726,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     func record(_ e: CGEvent, code: UInt16) {
+        cycle = nil
         let f = e.flags
         if f.contains(.maskCommand) || f.contains(.maskControl) || f.contains(.maskAlternate) {
             buffer.removeAll(); return
@@ -750,6 +764,13 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     func currentSourceID() -> String? { sourceID(TISCopyCurrentKeyboardInputSource().takeRetainedValue()) }
+
+    /// Раскладки добавили или убрали в Системных настройках — перечитываем список.
+    @objc func layoutsChanged() {
+        layouts = findLayouts()
+        speller = Speller()
+        updateTransMenu()
+    }
 
     @objc func sourceChanged() {
         if let id = currentSourceID(), id != curSourceID {
@@ -800,21 +821,21 @@ final class App: NSObject, NSApplicationDelegate {
 
     // MARK: Конвертация
 
-    /// 1 — кириллица преобладает, 0 — латиница, nil — букв нет
-    func scriptLayout(_ s: String) -> Int? {
-        var cyr = 0, lat = 0
-        for sc in s.unicodeScalars {
-            if isCyr(sc) { cyr += 1 } else if isLat(sc) { lat += 1 }
+    /// В какой раскладке набрана строка: в какой больше её букв; при равенстве — текущая, затем первая.
+    func sourceLayout(_ s: String) -> Int? {
+        let letters = s.filter { $0.isLetter }
+        guard !letters.isEmpty, !layouts.isEmpty else { return nil }
+        let cur = currentIndex()
+        var best = -1, bestScore = -1
+        for (i, l) in layouts.enumerated() {
+            let sc = letters.reduce(0) { $0 + (l.reverse[$1] != nil ? 1 : 0) }
+            if sc > bestScore || (sc == bestScore && i == cur) { best = i; bestScore = sc }
         }
-        if cyr == 0 && lat == 0 { return nil }
-        return cyr > lat ? 1 : 0
+        return best
     }
 
-    /// Конвертирует строку из раскладки, в которой она набрана, в другую.
-    func convertAuto(_ s: String) -> (text: String, src: Int, dst: Int) {
-        let cur = currentIndex()
-        let src = scriptLayout(s) ?? (cur >= 0 ? cur : 0)
-        let dst = 1 - src
+    func convert(_ s: String, from src: Int, to dst: Int) -> String {
+        guard src != dst else { return s }
         var out = ""
         for c in s {
             if let m = layouts[src].reverse[c] {
@@ -824,7 +845,30 @@ final class App: NSObject, NSApplicationDelegate {
                 out.append(c)
             }
         }
-        return (out, src, dst)
+        return out
+    }
+
+    /// Остальные раскладки по кругу, начиная со следующей за src.
+    func others(after src: Int) -> [Int] {
+        (1..<max(layouts.count, 1)).map { (src + $0) % layouts.count }
+    }
+
+    /// Куда конвертировать: первая по кругу раскладка, где получились настоящие слова; иначе — следующая.
+    func convertAuto(_ s: String) -> (text: String, src: Int, dst: Int) {
+        let cur = currentIndex()
+        let src = sourceLayout(s) ?? (cur >= 0 ? cur : 0)
+        // похожие раскладки (русская/украинская, английская/немецкая) часто дают тот же текст — их пропускаем
+        let cands = others(after: src).filter { convert(s, from: src, to: $0) != s }
+        guard let first = cands.first else { return (s, src, src) }
+        let words: (String) -> [String] = { $0.components(separatedBy: CharacterSet.letters.inverted).filter { !$0.isEmpty } }
+        var best = first, bestScore = -1
+        for d in cands {
+            let ws = words(convert(s, from: src, to: d))
+            let ok = ws.filter { self.speller.isWord($0, self.layouts[d].lang) }.count
+            if !ws.isEmpty && ok == ws.count { best = d; break }
+            if ok > bestScore { best = d; bestScore = ok }
+        }
+        return (convert(s, from: src, to: best), src, best)
     }
 
     func status(_ token: String) -> WordStatus {
@@ -893,30 +937,39 @@ final class App: NSObject, NSApplicationDelegate {
 
         var out = ""
         var pos = start
+        var dsts: [Int: Int] = [:]
         for (k, r) in tokens.enumerated() where r.upperBound > start {
             out += String(chars[pos..<r.lowerBound])
             let tok = String(chars[r])
-            out += wrongSet.contains(k) ? convertAuto(tok).text : tok
+            if wrongSet.contains(k) {
+                let c = convertAuto(tok)
+                out += c.text
+                dsts[k] = c.dst
+            } else {
+                out += tok
+            }
             pos = r.upperBound
         }
         out += String(chars[pos..<chars.count])
 
         let last = tokens.count - 1
         let lastTok = String(chars[tokens[last]])
-        let lastFinal = wrongSet.contains(last) ? convertAuto(lastTok).text : lastTok
-
         return TextFix(start: start, newText: out,
                        flipped: wrongIdx.map { tokens[$0] },
-                       finalLayout: scriptLayout(lastFinal))
+                       dsts: wrongIdx.map { dsts[$0] ?? 0 },
+                       finalLayout: dsts[last] ?? sourceLayout(lastTok))
     }
 
     // MARK: Исправление раскладки (Option)
 
     func fnSpace() {
         if let el = editableFocused() {
+            if cycleAgain(el) { return }
             if let sel = axString(el, kAXSelectedTextAttribute), !sel.isEmpty {
                 let conv = convertAuto(sel)
+                let loc = axRange(el)?.location ?? 0
                 replaceSelection(el, with: conv.text)
+                startCycle(loc: loc, orig: sel, inserted: conv.text, flipped: [0..<sel.count], dsts: [conv.dst])
                 buffer.removeAll()
                 select(conv.dst)
                 return
@@ -928,6 +981,55 @@ final class App: NSObject, NSApplicationDelegate {
 
     var fixBusy = false
     var lastFixAt = Date.distantPast
+
+    /// Повторное ⌥ сразу после исправления: те же слова — в следующую раскладку по кругу,
+    /// после последней — обратно как было. Любое нажатие клавиши или клик сбрасывают круг.
+    struct Cycle {
+        let loc: Int                // где начинается заменённый кусок (UTF-16)
+        var current: String         // что сейчас вставлено
+        let orig: [Character]       // как было набрано
+        let flipped: [Range<Int>]   // какие слова меняем (индексы в orig)
+        let srcs: [Int]             // в какой раскладке каждое было набрано
+        var curs: [Int]             // в какой раскладке каждое сейчас
+    }
+    var cycle: Cycle?
+
+    func startCycle(loc: Int, orig: String, inserted: String, flipped: [Range<Int>], dsts: [Int]) {
+        let o = Array(orig)
+        let srcs = flipped.map { r in sourceLayout(String(o[r])) ?? 0 }
+        cycle = Cycle(loc: loc, current: inserted, orig: o, flipped: flipped, srcs: srcs, curs: dsts)
+    }
+
+    func cycleAgain(_ el: AXUIElement) -> Bool {
+        guard var c = cycle, layouts.count >= 2, let value = axString(el, kAXValueAttribute), let sel = axRange(el) else { return false }
+        let ns = value as NSString
+        let len = (c.current as NSString).length
+        guard sel.location == c.loc + len, c.loc + len <= ns.length,
+              ns.substring(with: NSRange(location: c.loc, length: len)) == c.current else { cycle = nil; return false }
+        // следующая раскладка, в которой текст действительно другой
+        var out = c.current
+        for _ in 0..<layouts.count {
+            c.curs = c.curs.map { ($0 + 1) % layouts.count }
+            out = ""
+            var pos = 0
+            for (k, r) in c.flipped.enumerated() {
+                out += String(c.orig[pos..<r.lowerBound])
+                out += convert(String(c.orig[r]), from: c.srcs[k], to: c.curs[k])
+                pos = r.upperBound
+            }
+            out += String(c.orig[pos...])
+            if out != c.current { break }
+        }
+        guard out != c.current else { return true }
+        guard setRange(el, CFRange(location: c.loc, length: len)) else { return false }
+        usleep(20_000)
+        replaceSelection(el, with: out)
+        buffer.removeAll()
+        c.current = out
+        cycle = c
+        if let l = c.curs.last { select(l) }
+        return true
+    }
 
     /// Одно исправление за раз: повторные нажатия, пока идёт замена, игнорируются.
     func runFix(_ work: @escaping () -> Void) {
@@ -944,13 +1046,16 @@ final class App: NSObject, NSApplicationDelegate {
     /// до первого пробела или спецсимвола. Если есть выделение — его.
     func lastWordFix() {
         let isLetter: (String) -> Bool = { !$0.isEmpty && $0.unicodeScalars.allSatisfy { CharacterSet.letters.contains($0) } }
+        if let el = editableFocused(), cycleAgain(el) { return }
         if let el = editableFocused(), let value = axString(el, kAXValueAttribute), let sel = axRange(el) {
             let ns = value as NSString
             let cursor = sel.location
             if cursor != kCFNotFound, cursor >= 0, cursor + max(sel.length, 0) <= ns.length {
                 if sel.length > 0 {
-                    let conv = convertAuto(ns.substring(with: NSRange(location: cursor, length: sel.length)))
+                    let orig = ns.substring(with: NSRange(location: cursor, length: sel.length))
+                    let conv = convertAuto(orig)
                     replaceSelection(el, with: conv.text)
+                    startCycle(loc: cursor, orig: orig, inserted: conv.text, flipped: [0..<orig.count], dsts: [conv.dst])
                     buffer.removeAll()
                     select(conv.dst)
                     return
@@ -962,10 +1067,12 @@ final class App: NSObject, NSApplicationDelegate {
                     start = r.location
                 }
                 guard start < cursor else { return }
-                let conv = convertAuto(ns.substring(with: NSRange(location: start, length: cursor - start)))
+                let orig = ns.substring(with: NSRange(location: start, length: cursor - start))
+                let conv = convertAuto(orig)
                 if setRange(el, CFRange(location: start, length: cursor - start)) {
                     usleep(20_000)
                     replaceSelection(el, with: conv.text)
+                    startCycle(loc: start, orig: orig, inserted: conv.text, flipped: [0..<orig.count], dsts: [conv.dst])
                     buffer.removeAll()
                     select(conv.dst)
                     return
@@ -980,15 +1087,18 @@ final class App: NSObject, NSApplicationDelegate {
         }
         guard n > 0 else { return }
         var out = ""
-        var dst = 0
+        var word = ""
+        for idx in (buffer.count - n)..<buffer.count {
+            if case .key(let k) = buffer[idx] { word += layouts[k.layout].table[k.mods][Int(k.code)] }
+        }
+        let dst = convertAuto(word).dst
         for idx in (buffer.count - n)..<buffer.count {
             if case .key(var k) = buffer[idx] {
-                let flipped = 1 - k.layout
+                let flipped = dst
                 let t = layouts[flipped].table[k.mods][Int(k.code)]
                 out += t.isEmpty ? layouts[k.layout].table[k.mods][Int(k.code)] : t
                 k.layout = flipped
                 buffer[idx] = .key(k)
-                dst = flipped
             }
         }
         backspaces(n)
@@ -1020,6 +1130,8 @@ final class App: NSObject, NSApplicationDelegate {
         usleep(20_000)
         replaceSelection(el, with: fix.newText)
         buffer.removeAll()
+        startCycle(loc: loc, orig: String(Array(text)[fix.start...]), inserted: fix.newText,
+                   flipped: fix.flipped.map { ($0.lowerBound - fix.start)..<($0.upperBound - fix.start) }, dsts: fix.dsts)
         if let l = fix.finalLayout { select(l) }
         return true
     }
@@ -1038,10 +1150,10 @@ final class App: NSObject, NSApplicationDelegate {
 
         backspaces(buffer.count - fix.start)
         insert(fix.newText)
-        for r in fix.flipped {
+        for (r, d) in zip(fix.flipped, fix.dsts) {
             for idx in r {
                 if case .key(var k) = buffer[idx] {
-                    k.layout = 1 - k.layout
+                    k.layout = d
                     buffer[idx] = .key(k)
                 }
             }
@@ -1186,3 +1298,10 @@ let delegate = App()
 application.delegate = delegate
 application.setActivationPolicy(.accessory)
 application.run()
+
+extension App: NSMenuDelegate {
+    /// Список языков обновляем при каждом открытии: раскладки могли добавить или убрать.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        if menu === transItem?.submenu { updateTransMenu() }
+    }
+}

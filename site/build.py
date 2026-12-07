@@ -20,7 +20,7 @@ LANGS = {
     "pl": ("pl", "en"), "tr": ("tr", "en"), "ja": ("ja", "en"), "ko": ("ko", "en"),
     "zh": ("zh-Hans", "en"),
 }
-IMG_H = {"en": {"hero_h": "539", "tr_h": "734"}, "ru": {"hero_h": "596", "tr_h": "1034"}}
+IMG_H = {"en": {"hero_h": "536", "tr_h": "754"}, "ru": {"hero_h": "593", "tr_h": "1196"}}
 
 tpl = (SITE / "template.html").read_text()
 css = (SITE / "style.css").read_text()

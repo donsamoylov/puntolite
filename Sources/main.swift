@@ -111,7 +111,7 @@ final class Speller {
 
     func isWord(_ w: String, _ lang: String) -> Bool {
         guard !w.isEmpty else { return false }
-        let wantCyr = lang == "ru"
+        let wantCyr = Languages.byCode(lang)?.isCyrillic ?? false
         for sc in w.unicodeScalars where CharacterSet.letters.contains(sc) {
             if isCyr(sc) != wantCyr { return false }
         }
@@ -159,7 +159,7 @@ final class App: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem!
     var tap: CFMachPort?
     var layouts: [KbLayout] = []
-    let speller = Speller()
+    var speller = Speller()
     let eventSource = CGEventSource(stateID: .privateState)
 
     var buffer: [Entry] = []
@@ -198,6 +198,31 @@ final class App: NSObject, NSApplicationDelegate {
     }
     let assist = TextAssist()
     var assistItem: NSMenuItem?
+    var langItem: NSMenuItem?
+
+    /// «Мой язык»: на него переводим, с ним в паре исправляем раскладку.
+    func updateLangMenu() {
+        guard let item = langItem, let sub = item.submenu else { return }
+        let me = Languages.mine
+        sub.removeAllItems()
+        for l in Languages.installed() {
+            let i = NSMenuItem(title: l.nativeName, action: #selector(pickLanguage(_:)), keyEquivalent: "")
+            i.target = self
+            i.representedObject = l.code
+            i.state = l == me ? .on : .off
+            sub.addItem(i)
+        }
+        setTitle(item, L("Мой язык: ", "My language: ") + me.nativeName,
+                 L("Перевод — на него, раскладка — в паре с ним", "Translate into it, fix layouts with it"))
+    }
+
+    @objc func pickLanguage(_ sender: NSMenuItem) {
+        guard let c = sender.representedObject as? String, let l = Languages.byCode(c) else { return }
+        Languages.mine = l
+        if let pair = findLayouts() { layouts = [pair.0, pair.1] } else { layouts = [] }
+        speller = Speller()
+        updateLangMenu()
+    }
     var accessSeparator: NSMenuItem?
 
     let fixedTitle = L("Кнопка смены языка перенастроена", "Language switch key fixed")
@@ -508,6 +533,12 @@ final class App: NSObject, NSApplicationDelegate {
         ai.target = self
         menu.addItem(ai)
         assistItem = ai
+
+        let langI = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+        langI.submenu = NSMenu()
+        menu.addItem(langI)
+        langItem = langI
+        updateLangMenu()
 
         menu.addItem(.separator())
         pauseItem = NSMenuItem(title: L("Пауза", "Pause"), action: #selector(togglePause), keyEquivalent: "")

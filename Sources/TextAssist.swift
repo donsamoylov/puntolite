@@ -74,19 +74,19 @@ final class TextAssist: NSObject {
             // Исправление и перефразы — независимо: что готово, то сразу и показываем.
             self.popup.begin(original: text, loading: LocalLLM.shared.ownServerRunning
                              ? L("Проверяю…", "Checking…") : L("Загружаю модель…", "Loading the model…"))
-            self.askFix(text) { r in
-                guard id == self.requestID, self.popup.isVisible else { return }
-                switch r {
-                case .success(let fixed): self.popup.setFixed(fixed)
-                case .failure(let e): self.popup.setFixFailed(e.localizedDescription)
-                }
-            }
-            // Вторая вкладка — только та, что выбрана; другую спросим, если на неё переключатся.
+            // Модель считает только выбранную вкладку; другую спросим, если на неё переключатся.
             var requested = Set<AssistTab>()
             let request = { (tab: AssistTab) in
                 guard id == self.requestID, requested.insert(tab).inserted else { return }
                 switch tab {
                 case .rephrase:
+                    self.askFix(text) { r in
+                        guard id == self.requestID, self.popup.isVisible else { return }
+                        switch r {
+                        case .success(let fixed): self.popup.setFixed(fixed)
+                        case .failure(let e): self.popup.setFixFailed(e.localizedDescription)
+                        }
+                    }
                     self.askRephrase(text) { r in
                         guard id == self.requestID, self.popup.isVisible else { return }
                         self.popup.setVariants((try? r.get()) ?? [])
@@ -110,7 +110,7 @@ final class TextAssist: NSObject {
     static let maxChars = 1500
 
     static let fixPrompt = """
-    You are a careful proofreader for Russian and English.
+    You are a careful proofreader.
     Fix only spelling mistakes, typos, grammar and punctuation in the text.
     Rules:
     - Keep the language of the text. Never translate.
@@ -123,7 +123,7 @@ final class TextAssist: NSObject {
     """
 
     static let prompt = """
-    You rewrite a text in Russian or English in three styles.
+    You rewrite a text in three styles.
     First write "clean": the text with every typo, misspelling, missing space and grammar mistake fixed, nothing else changed.
     Then write the three styles based on "clean", not on the original — never copy the author's mistakes.
     - "natural": how a native speaker would say it — fluent and idiomatic, same tone as the original.
@@ -158,12 +158,14 @@ final class TextAssist: NSObject {
     }
 
     /// Явно называем язык: маленькие модели иначе норовят перевести.
-    private static func userMessage(_ core: String) -> (user: String, russian: Bool) {
+    private static func userMessage(_ core: String) -> (user: String, lang: String) {
         var cyr = 0, lat = 0
         for sc in core.unicodeScalars { if isCyr(sc) { cyr += 1 } else if isLat(sc) { lat += 1 } }
-        let lang = cyr > 0 && lat > 0 ? (cyr >= lat ? "mostly Russian (keep English words as they are)" : "mostly English (keep Russian words as they are)")
-                 : cyr > 0 ? "Russian" : "English"
-        return ("The text is in \(lang). Your answer must be in the same language.\nText:\n" + core, cyr >= lat)
+        let det = Languages.detect(core)
+        let c = det.isCyrillic ? det.englishName : (Languages.pair[1].englishName)   // кириллица в смешанном тексте
+        let lang = cyr > 0 && lat > 0 ? (cyr >= lat ? "mostly \(c) (keep English words as they are)" : "mostly English (keep \(c) words as they are)")
+                 : cyr > 0 ? c : "English"
+        return ("The text is in \(lang). Your answer must be in the same language.\nText:\n" + core, det.code)
     }
 
     // Запросы идут параллельно (сервер запущен с --parallel 2), ответы приходят по готовности.
@@ -178,7 +180,7 @@ final class TextAssist: NSObject {
 
     func askRephrase(_ text: String, done: @escaping (Result<[(label: String, text: String)], Error>) -> Void) {
         let core = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let (user, russian) = Self.userMessage(core)
+        let (user, lang) = Self.userMessage(core)
         LocalLLM.shared.chat(system: Self.prompt, user: user,
                              schema: Self.schema(["clean"] + Self.styles.map { $0.key }), temperature: 0.3) { r in
             let out = r.map { obj -> [(label: String, text: String)] in
@@ -186,7 +188,7 @@ final class TextAssist: NSObject {
                 let clean = (obj["clean"] as? String) ?? core
                 return Self.styles.compactMap { st in
                     guard let v = obj[st.key] as? String, !v.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
-                    let t = Self.restoreStyle(original: text, result: Self.fixTypos(v, like: clean, russian: russian))
+                    let t = Self.restoreStyle(original: text, result: Self.fixTypos(v, like: clean, lang: lang))
                     return seen.insert(t).inserted ? (st.label, t) : nil
                 }
             }
@@ -216,9 +218,8 @@ final class TextAssist: NSObject {
     /// Страховка от опечаток модели («освобжусь»): слово, которое проверка орфографии
     /// считает ошибкой, меняем на почти такое же (1–2 буквы разницы) из исправленного текста.
     /// Сленг вроде «щас» не трогаем — в исправленном тексте похожего слова нет.
-    static func fixTypos(_ s: String, like clean: String, russian: Bool) -> String {
+    static func fixTypos(_ s: String, like clean: String, lang: String) -> String {
         let checker = NSSpellChecker.shared
-        let lang = russian ? "ru" : "en"
         let good = Set(clean.lowercased().components(separatedBy: CharacterSet.letters.inverted).filter { $0.count > 3 })
         func dist(_ a: [Character], _ b: [Character]) -> Int {
             var d = Array(0...b.count)
@@ -1218,8 +1219,8 @@ final class AssistPopup: NSObject {
         var reph: [NSView] = []
         var rephItems: [(row: ChoiceRow, value: () -> String?)] = []
         var rephKeys: [String] = []
-        let bar = TabBar(tabs: [(.rephrase, L("Перефразировать", "Rephrase")),
-                                (.translate, L("Перевод ", "Translate ") + translationTarget.target)], selected: tab)
+        let bar = TabBar(tabs: [(.rephrase, L("Корректировка", "Correction")),
+                                (.translate, L("Перевод", "Translate"))], selected: tab)
         bar.onSelect = { [weak self] t in self?.switchTab(to: t) }
         let header: (Int, String) -> NSMutableAttributedString = { i, label in
             NSMutableAttributedString(string: "\(i + 1)  \(label.uppercased())\n", attributes: [
@@ -1267,15 +1268,16 @@ final class AssistPopup: NSObject {
                 reph.append(pulsing(hint(L("Перевожу…", "Translating…"))))
             }
         }
-        // вкладки — у исправления (не двигаются), содержимое растёт в дальнюю сторону
-        reph = opensAbove ? reph + [bar] : [bar] + reph
+        // Вкладки — у самого текста (не двигаются), содержимое растёт в дальнюю сторону.
+        // «Корректировка» — исправление и перефразы, «Перевод» — только перевод.
+        if tab == .translate { fix = []; fixItems = [] }
         let fixKeys = fixItems.map { _ in "fix" }
         let rows: [NSView]
         if opensAbove {                                         // окно над текстом: ближний край — нижний
-            rows = reph + fix
+            rows = reph + fix + [bar]
             items = rephItems + fixItems; itemKeys = rephKeys + fixKeys
         } else {
-            rows = fix + reph
+            rows = [bar] + fix + reph
             items = fixItems + rephItems; itemKeys = fixKeys + rephKeys
         }
         setRows(rows, header: false)

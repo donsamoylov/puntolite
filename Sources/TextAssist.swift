@@ -585,7 +585,7 @@ final class ChoiceRow: NSView {
 }
 
 /// Вкладки «Перефразировать | Перевод»: выбранная — сплошной акцентной плашкой.
-enum AssistTab: String, CaseIterable { case fix, rephrase, translate }
+enum AssistTab: String, CaseIterable { case fix, translate, rephrase }
 
 final class TabBar: NSView {
     var onSelect: ((AssistTab) -> Void)?
@@ -1247,8 +1247,8 @@ final class AssistPopup: NSObject {
         var rephItems: [(row: ChoiceRow, value: () -> String?)] = []
         var rephKeys: [String] = []
         let bar = TabBar(tabs: [(.fix, L("Исправление", "Correction")),
-                                (.rephrase, L("Перефраз", "Rephrase")),
-                                (.translate, L("Перевод", "Translate"))], selected: tab)
+                                (.translate, L("Перевод", "Translate")),
+                                (.rephrase, L("Перефраз", "Rephrase"))], selected: tab)
         bar.onSelect = { [weak self] t in self?.switchTab(to: t) }
         let header: (Int, String) -> NSMutableAttributedString = { i, label in
             NSMutableAttributedString(string: "\(i + 1)  \(label.uppercased())\n", attributes: [
@@ -1284,23 +1284,37 @@ final class AssistPopup: NSObject {
                 choices = []
                 reph.append(hint(L("Добавьте раскладку другого языка — на него и будет перевод",
                                    "Add a keyboard for another language to translate into it")))
-            } else if let ts = translations {
-                choices = ts.prefix(shownTranslations).map { $0.text }
-                if ts.isEmpty { reph.append(hint(L("Не получилось перевести", "Couldn't translate"))) }
-                for (i, item) in ts.prefix(shownTranslations).enumerated() {
-                    let s = header(i, item.label)
-                    s.append(NSAttributedString(string: item.text.trimmingCharacters(in: .whitespacesAndNewlines), attributes: bodyAttrs))
-                    let v = item.text
-                    let vr = row(s) { [weak self] in self?.onPick?(v) }
-                    vr.enableCopy { v }
-                    if i == shownTranslations - 1 { fadeIn(vr) }
-                    reph.append(vr)
-                    rephItems.append((vr, { v }))
-                    rephKeys.append("t\(i)")
-                }
             } else {
-                choices = []
-                reph.append(pulsing(hint(L("Перевожу…", "Translating…"))))
+                // Как у исправления: ваш текст сверху, под ним по строке на язык.
+                // Пока перевода нет — мигающая заглушка той же высоты, чтобы ничего не прыгало.
+                reph.append(body(plain(origText)))
+                let ts = translations ?? []
+                let shown = translations == nil ? 0 : shownTranslations
+                choices = ts.prefix(shown).map { $0.text }
+                if translations != nil && ts.isEmpty {
+                    reph.append(hint(L("Не получилось перевести", "Couldn't translate")))
+                }
+                let labels = translations == nil || ts.isEmpty ? (translations == nil ? translationTargets.map { $0.displayName } : [])
+                                                               : ts.map { $0.label }
+                for (i, label) in labels.enumerated() {
+                    reph.append(title(label))
+                    if i < shown {
+                        let v = ts[i].text
+                        let (t, _) = Diff.interactive([.same(v.trimmingCharacters(in: .whitespacesAndNewlines))], accepted: [true])
+                        let hv = HunkTextView(width: width - 28 - 8 - Self.copyGutter)
+                        hv.set(t, ranges: [])
+                        hv.onOther = { [weak self] in self?.onPick?(v) }
+                        let vr = row(view: hv)
+                        vr.onClick = { [weak self] in self?.onPick?(v) }
+                        vr.enableCopy { v }
+                        if i == shown - 1 { fadeIn(vr) }
+                        reph.append(vr)
+                        rephItems.append((vr, { v }))
+                        rephKeys.append("t\(i)")
+                    } else {
+                        reph.append(pulsing(placeholderRow(origText)))
+                    }
+                }
             }
         }
         // Вкладки — у самого текста (не двигаются), содержимое выбранной растёт в дальнюю сторону.

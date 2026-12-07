@@ -783,7 +783,13 @@ final class AssistPopup: NSObject {
 
     private func setRows(_ views: [NSView], header: Bool = true) {
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for v in (header ? [title()] : []) + views { stack.addArrangedSubview(v) }
+        let all = (header ? [title()] : []) + views
+        for v in all { stack.addArrangedSubview(v) }
+        // вокруг вкладок — тот же отступ, что по бокам: сверху, снизу, слева, справа
+        if let i = all.firstIndex(where: { $0 is TabBar }) {
+            stack.setCustomSpacing(Self.sidePad, after: all[i])
+            if i > 0 { stack.setCustomSpacing(Self.sidePad, after: all[i - 1]) }
+        }
         layoutAndShow()
     }
 
@@ -806,9 +812,9 @@ final class AssistPopup: NSObject {
         guard let p = panel, let content = p.contentView else { return }
         stackTopC?.isActive = !opensAbove
         stackBottomC?.isActive = opensAbove
-        // у края с вкладками — 12; у дальнего края — как от вкладок до пунктов и между пунктами (spacing)
-        let far = stack.spacing, near: CGFloat = 12
-        stack.edgeInsets = NSEdgeInsets(top: opensAbove ? far : near, left: 14, bottom: opensAbove ? near : far, right: 14)
+        // у края с вкладками — как по бокам; у дальнего края — как от вкладок до пунктов и между пунктами (spacing)
+        let far = stack.spacing, near = Self.sidePad
+        stack.edgeInsets = NSEdgeInsets(top: opensAbove ? far : near, left: near, bottom: opensAbove ? near : far, right: near)
         content.layoutSubtreeIfNeeded()
         let vis = visibleFrame
         let above = opensAbove
@@ -873,6 +879,7 @@ final class AssistPopup: NSObject {
     private var bottomC: NSLayoutConstraint!
     private weak var bubble: NSVisualEffectView?
     private var bubbleBorder: CAShapeLayer?
+    static let sidePad: CGFloat = 14
     static let tail: CGFloat = 9, tailW: CGFloat = 8, radius: CGFloat = 12
     static let tipR: CGFloat = 1.6      // скругление кончика хвостика; до края окна — 1 pt запаса
 

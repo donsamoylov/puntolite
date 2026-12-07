@@ -605,8 +605,60 @@ final class PlateView: NSView {
 /// Вкладки «Перефразировать | Перевод»: выбранная — сплошной акцентной плашкой.
 enum AssistTab: String, CaseIterable { case fix, translate, rephrase }
 
+/// Крестик «закрыть»: круглый, при наведении подсвечивается.
+final class CloseButton: NSView {
+    static let size: CGFloat = 22
+    var onClick: (() -> Void)?
+    private var hover = false { didSet { needsDisplay = true } }
+    private var tracking: NSTrackingArea?
+    private static let img = NSImage(systemSymbolName: "xmark", accessibilityDescription: L("Закрыть", "Close"))?
+        .withSymbolConfiguration(.init(pointSize: 10, weight: .bold))
+
+    init() {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        widthAnchor.constraint(equalToConstant: Self.size).isActive = true
+        heightAnchor.constraint(equalToConstant: Self.size).isActive = true
+        toolTip = L("Закрыть (Esc)", "Close (Esc)")
+        setAccessibilityRole(.button)
+        setAccessibilityLabel(L("Закрыть", "Close"))
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func updateTrackingAreas() {
+        if let t = tracking { removeTrackingArea(t) }
+        let t = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self)
+        addTrackingArea(t)
+        tracking = t
+    }
+    override func mouseEntered(with event: NSEvent) { hover = true }
+    override func mouseExited(with event: NSEvent) { hover = false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseDown(with event: NSEvent) {}
+    override func mouseUp(with event: NSEvent) {
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { onClick?() }
+    }
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.labelColor.withAlphaComponent(hover ? 0.16 : 0.06).setFill()
+        NSBezierPath(ovalIn: bounds).fill()
+        guard let img = Self.img else { return }
+        let tinted = NSImage(size: img.size, flipped: false) { r in
+            img.draw(in: r)
+            (self.hover ? NSColor.labelColor : NSColor.popupSecondary).set()
+            r.fill(using: .sourceAtop)
+            return true
+        }
+        tinted.draw(in: NSRect(x: bounds.midX - img.size.width / 2, y: bounds.midY - img.size.height / 2,
+                               width: img.size.width, height: img.size.height))
+    }
+}
+
 final class TabBar: NSView {
     var onSelect: ((AssistTab) -> Void)?
+    var onClose: (() -> Void)? { didSet { closeBtn.onClick = onClose } }
+    private let closeBtn = CloseButton()
+    /// Справа от вкладок — крестик: окно закрывается только им, Esc или выбором.
+    private var railWidth: CGFloat { bounds.width - CloseButton.size - 6 }
     private let tabs: [(AssistTab, String)]
     private let selectedTab: AssistTab
     private var rects: [NSRect] = []
@@ -620,6 +672,9 @@ final class TabBar: NSView {
         translatesAutoresizingMaskIntoConstraints = false
         heightAnchor.constraint(equalToConstant: 26).isActive = true
         widthAnchor.constraint(equalToConstant: width).isActive = true
+        addSubview(closeBtn)
+        NSLayoutConstraint.activate([closeBtn.trailingAnchor.constraint(equalTo: trailingAnchor),
+                                     closeBtn.centerYAnchor.constraint(equalTo: centerYAnchor)])
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -628,9 +683,10 @@ final class TabBar: NSView {
     override func draw(_ dirtyRect: NSRect) {
         // фон-«рельс» и плашки вкладок по ширине текста
         NSColor.labelColor.withAlphaComponent(0.06).setFill()
-        let w = bounds.width / CGFloat(max(tabs.count, 1))
+        let rail = NSRect(x: 0, y: 0, width: railWidth, height: bounds.height)
+        let w = rail.width / CGFloat(max(tabs.count, 1))
         rects = tabs.indices.map { NSRect(x: CGFloat($0) * w, y: 0, width: w, height: bounds.height) }
-        NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
+        NSBezierPath(roundedRect: rail, xRadius: 8, yRadius: 8).fill()
         for (i, (tab, title)) in tabs.enumerated() {
             let r = rects[i]
             let on = tab == selectedTab
@@ -658,7 +714,6 @@ final class AssistPopup: NSObject {
     private var stack: NSStackView!
     private var anchor = NSRect.zero
     private var choices: [String] = []
-    private var clickMonitor: Any?
     // Правки исправления: каждую можно отменить / вернуть кликом.
     private var segs: [Diff.Seg] = []
     private var accepted: [Bool] = []
@@ -768,11 +823,6 @@ final class AssistPopup: NSObject {
         anchor = rect
         choices = []
         if panel == nil { panel = makePanel() }
-        if clickMonitor == nil {
-            clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-                self?.close()
-            }
-        }
     }
 
     private func title(_ s: String = "AI Check / Rephrase") -> NSTextField {
@@ -780,6 +830,20 @@ final class AssistPopup: NSObject {
         t.font = .systemFont(ofSize: 11, weight: .semibold)
         t.textColor = .popupSecondary
         return t
+    }
+
+    /// Заголовок служебных окон (загрузка, ошибка) с крестиком справа.
+    private func headerRow() -> NSView {
+        let x = CloseButton()
+        x.onClick = { [weak self] in self?.close() }
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let row = NSStackView(views: [title(), spacer, x])
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.translatesAutoresizingMaskIntoConstraints = false
+        row.widthAnchor.constraint(equalToConstant: width - 28).isActive = true
+        return row
     }
 
     private func hint(_ s: String) -> NSTextField {
@@ -820,7 +884,7 @@ final class AssistPopup: NSObject {
 
     private func setRows(_ views: [NSView], header: Bool = true) {
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let all = (header ? [title()] : []) + views
+        let all = (header ? [headerRow()] : []) + views
         for v in all { stack.addArrangedSubview(v) }
         // вокруг вкладок — тот же отступ, что по бокам: сверху, снизу, слева, справа
         if let i = all.firstIndex(where: { $0 is TabBar }) {
@@ -1328,6 +1392,7 @@ final class AssistPopup: NSObject {
                                 (.translate, L("Перевод", "Translate")),
                                 (.rephrase, L("Перефраз", "Rephrase"))], selected: tab, width: width - 28)
         bar.onSelect = { [weak self] t in self?.switchTab(to: t) }
+        bar.onClose = { [weak self] in self?.close() }
         switch tab {
         case .fix:
             choices = []
@@ -1417,7 +1482,6 @@ final class AssistPopup: NSObject {
     func close() {
         guard let p = panel, p.isVisible else { return }
         p.orderOut(nil)
-        if let m = clickMonitor { NSEvent.removeMonitor(m); clickMonitor = nil }
         onClose?()
     }
 }

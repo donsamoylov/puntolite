@@ -36,10 +36,17 @@ alternates = "\n".join([f'<link rel="alternate" hreflang="{LANGS[c][0]}" href="{
 
 # корень: первый визит — на язык браузера (если он есть и язык не выбран вручную); ?lang=xx — старые ссылки
 codes = {LANGS[c][0].split("-")[0]: c for c in langs if c != "en"}
-autolang = ("<script>(function(){try{var m=" + json.dumps(codes) + ",q=new URLSearchParams(location.search).get('lang'),"
+# поисковые роботы не переадресуем: каждая языковая версия индексируется по своему адресу
+autolang = ("<script>(function(){try{if(/bot|crawl|spider|slurp|yandex|google|bing|baidu|duckduck|lighthouse/i.test(navigator.userAgent))return;var m=" + json.dumps(codes) + ",q=new URLSearchParams(location.search).get('lang'),"
             "s=localStorage.lang,l=q||s;if(!l){var n=navigator.languages||[navigator.language];"
             "for(var i=0;i<n.length;i++){var b=(n[i]||'').toLowerCase().split('-')[0];if(b==='en'||m[b]){l=b;break}}}"
             "if(l&&m[l])location.replace(m[l]+'/')}catch(e){}})()</script>")
+
+# коды подтверждения Google Search Console / Яндекс Вебмастера: site/verify.json {"google": "...", "yandex": "..."}
+vf = SITE / "verify.json"
+codes_v = json.loads(vf.read_text()) if vf.exists() else {}
+verify = "\n".join(f'<meta name="{n}" content="{codes_v[k]}">'
+                    for k, n in (("google", "google-site-verification"), ("yandex", "yandex-verification")) if codes_v.get(k))
 
 for c in langs:
     t = dict(en); t.update(texts[c])
@@ -52,16 +59,18 @@ for c in langs:
     img = LANGS[c][1]
     t.update(IMG_H[img])
     t.update(lang=LANGS[c][0], root=root, url=url(c), img=img, css=css, alternates=alternates,
-             langmenu=menu, autolang=autolang if c == "en" else "")
+             langmenu=menu, verify=verify, autolang=autolang if c == "en" else "")
     out = re.sub(r"\{\{(\w+)\}\}", lambda m: t[m.group(1)], tpl)
     dst = DOCS / "index.html" if c == "en" else DOCS / c / "index.html"
     dst.parent.mkdir(exist_ok=True)
     dst.write_text(out)
 
+import datetime
+today = datetime.date.today().isoformat()
 sm = ['<?xml version="1.0" encoding="UTF-8"?>',
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
 for c in langs:
-    sm.append(f"  <url><loc>{url(c)}</loc>")
+    sm.append(f"  <url><loc>{url(c)}</loc><lastmod>{today}</lastmod>")
     sm += [f'    <xhtml:link rel="alternate" hreflang="{LANGS[k][0]}" href="{url(k)}"/>' for k in langs]
     sm.append("  </url>")
 sm.append("</urlset>")

@@ -1,25 +1,82 @@
 <p align="center">
-  <img src="Resources/icon.svg" width="128" alt="PuntoLite — проверка орфографии, перефразирование и исправление раскладки на Mac офлайн">
+  <img src="Resources/icon.svg" width="128" alt="PuntoLite — offline grammar check, translation, rewrites and keyboard layout fixer for Mac">
 </p>
 
 <h1 align="center">PuntoLite</h1>
 
 <p align="center">
-  <b>Текст без ошибок и на нужном языке — бесплатно и офлайн.</b><br>
-  Проверка текста и перефразирование локальной нейросетью, исправление раскладки <code>ghbdtn → привет</code> и смена языка без задержки.<br>
-  <b>Free offline grammar check, rewrites and keyboard layout fixer for Mac.</b>
+  <b>Write it right, in the right language — free and offline.</b><br>
+  Grammar check, translation and rewrites from a local AI model, a wrong-layout fixer <code>ghbdtn → привет</code> and an instant language switch for Mac.
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>⬇️ Скачать / Download PuntoLite.dmg</b></a>
-  &nbsp;·&nbsp; <a href="#english">English</a>
+  <a href="../../releases/latest"><b>⬇️ Download PuntoLite.dmg</b></a>
+  &nbsp;·&nbsp; <a href="https://donsamoylov.github.io/puntolite/">Website</a>
+  &nbsp;·&nbsp; <a href="#русский">Русский</a>
 </p>
 
 <p align="center">
-  <img src="docs/ai-check-ru.jpg" width="860" alt="PuntoLite AI Check: проверка орфографии и пунктуации на русском, исправление и три варианта перефразирования — нативно, формально, неформально">
+  🌐 <a href="https://donsamoylov.github.io/puntolite/">English</a> ·
+  <a href="https://donsamoylov.github.io/puntolite/ru/">Русский</a> ·
+  <a href="https://donsamoylov.github.io/puntolite/uk/">Українська</a> ·
+  <a href="https://donsamoylov.github.io/puntolite/es/">Español</a> ·
+  <a href="https://donsamoylov.github.io/puntolite/pt/">Português</a> ·
+  <a href="https://donsamoylov.github.io/puntolite/de/">Deutsch</a> ·
+  <a href="https://donsamoylov.github.io/puntolite/fr/">Français</a> ·
+  <a href="https://donsamoylov.github.io/puntolite/it/">Italiano</a> ·
+  <a href="https://donsamoylov.github.io/puntolite/pl/">Polski</a> ·
+  <a href="https://donsamoylov.github.io/puntolite/tr/">Türkçe</a> ·
+  <a href="https://donsamoylov.github.io/puntolite/ja/">日本語</a> ·
+  <a href="https://donsamoylov.github.io/puntolite/ko/">한국어</a> ·
+  <a href="https://donsamoylov.github.io/puntolite/zh/">简体中文</a>
 </p>
 
 ---
+
+## Offline Grammarly alternative + keyboard layout fixer for Mac
+
+PuntoLite is a tiny free menu bar app for macOS:
+
+1. **AI Check / Rephrase — ⌃⌥.** Select text in any app and tap **Control + Option**: mistakes are underlined, a fix is ready (click any change to undo it), plus three rewrites — **natural, formal, casual** — or a **Translate** tab (← →) with translations into every language of your keyboards except the text's own (add or remove languages in PuntoLite menu → Translation languages). The chosen tab is remembered and only it is computed. English and Russian. Runs on a **local Qwen3.5 9B model** — nothing leaves your Mac. Off by default; the 5.7 GB model downloads only when you turn it on and is removed when you turn it off or delete the app.
+2. **Wrong layout fixer — ⌥.** Typed in the wrong keyboard layout? `ghbdtn` → `привет`, `руддщ` → `hello`. **⌥ Space** converts only the last word.
+3. **Instant language switch — Fn (🌐).** macOS deliberately delays the input source switch key, so the first letters come out in the old language. PuntoLite removes the delay for **any language pair**, and it keeps working even when the app is closed.
+
+<p align="center">
+  <img src="docs/ai-check-en.jpg" width="760" alt="Offline grammar checker for Mac: spelling fix and natural, formal, casual rewrites with a local LLM">
+</p>
+<p align="center">
+  <img src="docs/features-en.jpg" width="760" alt="Mac keyboard layout fixer and instant input source switch with the Globe key">
+</p>
+
+- ✅ Grammar, spelling and punctuation check + rephrasing, fully offline
+- ✅ Wrong-layout fixer for Russian ⇄ English
+- ✅ Instant input source switching with the Globe / Fn key
+- ✅ Free, open source, no account, no subscription
+- ✅ Apple Silicon & Intel, macOS 13 Ventura and later
+
+### Install
+
+1. [Download **PuntoLite.dmg**](../../releases/latest), open it and drag PuntoLite to **Applications**.
+2. Remove the macOS quarantine flag (the app is free and not notarized by Apple). Open **Terminal** and run:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/PuntoLite.app
+   ```
+   Or, without Terminal: launch PuntoLite, then **System Settings → Privacy & Security → Open Anyway**.
+3. Launch PuntoLite. You'll see **"Language switch key fixed"**.
+4. For ⌥ and ⌃⌥, allow **Privacy & Security → Accessibility → PuntoLite**.
+5. Want AI Check? PuntoLite menu → check **AI Check / Rephrase**.
+
+**"PuntoLite is damaged and can't be opened"?** Run the `xattr` command from step 2 and launch it again.
+
+**Want the Fn key back?** PuntoLite menu → uncheck **Instant language switch**.
+
+<sub>offline grammarly alternative mac, local grammar checker, ai rephrase tool mac, offline translator mac, russian english translation offline, paraphrasing tool offline, rewrite text formal casual, spell check mac offline, local llm mac app, qwen grammar, mac keyboard language switch delay, macos input source switch lag, globe key language switch slow, fn key change language mac, keyboard layout switcher macos, punto switcher mac alternative</sub>
+
+---
+
+<a id="русский"></a>
+
+# Русский
 
 ## Что умеет
 
@@ -96,54 +153,11 @@ PuntoLite живёт в строке меню (значок с двумя обл
 
 ---
 
-<a id="english"></a>
-
-## Offline Grammarly alternative + keyboard layout fixer for Mac
-
-PuntoLite is a tiny free menu bar app for macOS:
-
-1. **AI Check / Rephrase — ⌃⌥.** Select text in any app and tap **Control + Option**: mistakes are underlined, a fix is ready (click any change to undo it), plus three rewrites — **natural, formal, casual** — or a **Translate** tab (← →) with translations into every language of your keyboards except the text's own (add or remove languages in PuntoLite menu → Translation languages). The chosen tab is remembered and only it is computed. English and Russian. Runs on a **local Qwen3.5 9B model** — nothing leaves your Mac. Off by default; the 5.7 GB model downloads only when you turn it on and is removed when you turn it off or delete the app.
-2. **Wrong layout fixer — ⌥.** Typed in the wrong keyboard layout? `ghbdtn` → `привет`, `руддщ` → `hello`. **⌥ Space** converts only the last word.
-3. **Instant language switch — Fn (🌐).** macOS deliberately delays the input source switch key, so the first letters come out in the old language. PuntoLite removes the delay for **any language pair**, and it keeps working even when the app is closed.
-
-<p align="center">
-  <img src="docs/ai-check-en.jpg" width="760" alt="Offline grammar checker for Mac: spelling fix and natural, formal, casual rewrites with a local LLM">
-</p>
-<p align="center">
-  <img src="docs/features-en.jpg" width="760" alt="Mac keyboard layout fixer and instant input source switch with the Globe key">
-</p>
-
-- ✅ Grammar, spelling and punctuation check + rephrasing, fully offline
-- ✅ Wrong-layout fixer for Russian ⇄ English
-- ✅ Instant input source switching with the Globe / Fn key
-- ✅ Free, open source, no account, no subscription
-- ✅ Apple Silicon & Intel, macOS 13 Ventura and later
-
-### Install
-
-1. [Download **PuntoLite.dmg**](../../releases/latest), open it and drag PuntoLite to **Applications**.
-2. Remove the macOS quarantine flag (the app is free and not notarized by Apple). Open **Terminal** and run:
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/PuntoLite.app
-   ```
-   Or, without Terminal: launch PuntoLite, then **System Settings → Privacy & Security → Open Anyway**.
-3. Launch PuntoLite. You'll see **"Language switch key fixed"**.
-4. For ⌥ and ⌃⌥, allow **Privacy & Security → Accessibility → PuntoLite**.
-5. Want AI Check? PuntoLite menu → check **AI Check / Rephrase**.
-
-**"PuntoLite is damaged and can't be opened"?** Run the `xattr` command from step 2 and launch it again.
-
-**Want the Fn key back?** PuntoLite menu → uncheck **Instant language switch**.
-
-<sub>offline grammarly alternative mac, local grammar checker, ai rephrase tool mac, offline translator mac, russian english translation offline, paraphrasing tool offline, rewrite text formal casual, spell check mac offline, local llm mac app, qwen grammar, mac keyboard language switch delay, macos input source switch lag, globe key language switch slow, fn key change language mac, keyboard layout switcher macos, punto switcher mac alternative</sub>
-
----
-
 <sub>PuntoLite — независимый проект, не связан с ООО «Яндекс» и Grammarly Inc. Punto Switcher и Grammarly — товарные знаки их правообладателей, упоминаются только для сравнения. / PuntoLite is an independent project, not affiliated with Yandex or Grammarly Inc.; Punto Switcher and Grammarly are trademarks of their respective owners.</sub>
 
 ## Для разработчиков / For developers
 
-- Landing: https://donsamoylov.github.io/puntolite/ (docs/index.html, GitHub Pages from main /docs).
+- Landing: https://donsamoylov.github.io/puntolite/ — generated: edit `site/template.html` and `site/i18n/<lang>.json`, then run `python3 site/build.py` (writes `docs/`, GitHub Pages from main /docs).
 - Release: **Actions → Release → Run workflow** → version number. Build, DMG and GitHub release are automatic.
 - Local build: `bash scripts/build.sh --package` (Xcode Command Line Tools).
 - Stable signing so Accessibility access survives updates: `bash scripts/make-cert.sh`, then add the two secrets it prints in Settings → Secrets → Actions.

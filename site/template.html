@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta_title}}</title>
+<meta name="description" content="{{meta_description}}">
+<meta name="keywords" content="{{meta_keywords}}">
+<link rel="canonical" href="{{url}}">
+{{alternates}}
+<link rel="icon" href="{{root}}icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="{{og_locale}}">
+<meta property="og:title" content="{{og_title}}">
+<meta property="og:description" content="{{og_description}}">
+<meta property="og:image" content="https://donsamoylov.github.io/puntolite/ai-check-{{img}}.jpg">
+<meta property="og:url" content="{{url}}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PuntoLite","operatingSystem":"macOS 13+",
+ "applicationCategory":"UtilitiesApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+ "inLanguage":"{{lang}}","description":"{{og_description}}",
+ "downloadUrl":"https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg",
+ "image":"https://donsamoylov.github.io/puntolite/icon.svg"}
+</script>
+{{autolang}}
+<style>
+{{css}}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="./"><img src="{{root}}icon.svg" alt="">PuntoLite</a>
+    <nav>
+      <a href="#features">{{nav_features}}</a>
+      <a href="#install">{{nav_install}}</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/donsamoylov/puntolite">GitHub</a>
+    </nav>
+    <details class="lang">
+      <summary aria-label="Language">🌐 {{lang_name}}</summary>
+      <div class="menu">{{langmenu}}</div>
+    </details>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <img class="icon" src="{{root}}icon.svg" alt="PuntoLite">
+    <div><span class="pill">{{pill}}</span></div>
+    <h1>{{h1}}</h1>
+    <p class="lead">{{lead}}</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
+        {{download_mac}}
+      </a>
+      <a class="btn ghost" href="https://github.com/donsamoylov/puntolite">★ GitHub</a>
+    </div>
+    <div class="meta">{{meta_line}}</div>
+    <div class="shot reveal">
+      <img src="{{root}}ai-check-{{img}}.jpg" alt="{{hero_alt}}" width="1280" height="{{hero_h}}">
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="kicker reveal">{{features_kicker}}</div>
+    <h2 class="reveal">{{features_h2}}</h2>
+
+    <div class="features">
+      <!-- 1. AI Check -->
+      <div class="f hero-f reveal">
+        <div>
+          <span class="rank">01</span>
+          <div class="keys"><kbd>⌃</kbd><kbd>⌥</kbd></div>
+          <h3>{{ai_h3}}</h3>
+          <p>{{ai_p}}</p>
+          <ul>
+            <li>{{ai_li1}}</li>
+            <li>{{ai_li2}}</li>
+            <li>{{ai_li3}}</li>
+            <li>{{ai_li4}}</li>
+          </ul>
+          <span class="badge">{{ai_badge}}</span>
+        </div>
+        <div>
+          <div class="styles" id="styles">
+            <div class="st on" data-i="0"><span class="n">1</span><div><b>{{style1}}</b>
+              <span>{{style1_text}}</span></div></div>
+            <div class="st" data-i="1"><span class="n">2</span><div><b>{{style2}}</b>
+              <span>{{style2_text}}</span></div></div>
+            <div class="st" data-i="2"><span class="n">3</span><div><b>{{style3}}</b>
+              <span>{{style3_text}}</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Translate -->
+      <div class="f hero-f reveal">
+        <div>
+          <span class="rank">02</span>
+          <div class="keys"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>→</kbd></div>
+          <h3>{{tr_h3}}</h3>
+          <p>{{tr_p}}</p>
+          <ul>
+            <li>{{tr_li1}}</li>
+            <li>{{tr_li2}}</li>
+            <li>{{tr_li3}}</li>
+            <li>{{tr_li4}}</li>
+          </ul>
+        </div>
+        <div class="shot">
+          <img src="{{root}}translate-{{img}}.jpg" alt="{{tr_alt}}" width="1075" height="{{tr_h}}" loading="lazy">
+        </div>
+      </div>
+
+      <!-- 3. Layout -->
+      <div class="f reveal">
+        <span class="rank">03</span>
+        <div class="keys"><kbd>⌥</kbd></div>
+        <h3>{{layout_h3}}</h3>
+        <p>{{layout_p}}</p>
+        <div class="demo"><span class="bad">{{layout_bad}}</span><span class="arr">→</span><span class="good">{{layout_good}}</span></div>
+      </div>
+
+      <!-- 4. Fn -->
+      <div class="f reveal">
+        <span class="rank">04</span>
+        <div class="keys"><kbd>fn</kbd><kbd>🌐</kbd></div>
+        <h3>{{fn_h3}}</h3>
+        <p>{{fn_p}}</p>
+        <div class="demo"><span class="good">{{fn_demo}}</span></div>
+      </div>
+
+      <!-- 5. Last word -->
+      <div class="f reveal">
+        <span class="rank">05</span>
+        <div class="keys"><kbd>⌥</kbd><kbd>␣</kbd></div>
+        <h3>{{word_h3}}</h3>
+        <p>{{word_p}}</p>
+        <div class="demo"><span>{{word_before}} <span class="bad">{{word_bad}}</span></span><span class="arr">→</span><span class="good">{{word_good}}</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="kicker reveal">{{cmp_kicker}}</div>
+    <h2 class="reveal">{{cmp_h2}}</h2>
+    <div class="cmp reveal">
+      <table>
+        <tr><th></th><th class="us">PuntoLite</th><th>Punto Switcher</th><th>Grammarly</th></tr>
+        <tr><td>{{cmp1}}</td><td class="us y">✓</td><td class="n">—</td><td class="y">✓</td></tr>
+        <tr><td>{{cmp2}}</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
+        <tr><td>{{cmp3}}</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
+        <tr><td>{{cmp4}}</td><td class="us y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
+        <tr><td>{{cmp5}}</td><td class="us y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
+        <tr><td>{{cmp6}}</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
+        <tr><td>{{cmp7}}</td><td class="us y">✓</td><td class="n">—</td><td class="y">✓</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="kicker reveal">{{install_kicker}}</div>
+    <h2 class="reveal">{{install_h2}}</h2>
+    <div class="steps">
+      <div class="step reveal"><h4>{{step1_h}}</h4><p>{{step1_p}}</p></div>
+      <div class="step reveal"><h4>{{step2_h}}</h4><p>{{step2_p}}</p></div>
+      <div class="step reveal"><h4>{{step3_h}}</h4><p>{{step3_p}}</p></div>
+      <div class="step reveal"><h4>{{step4_h}}</h4><p>{{step4_p}}</p></div>
+    </div>
+    <div class="code reveal"><code>xattr -dr com.apple.quarantine /Applications/PuntoLite.app</code><button id="copy">{{copy}}</button></div>
+  </section>
+
+  <section id="faq">
+    <div class="kicker reveal">FAQ</div>
+    <h2 class="reveal">{{faq_h2}}</h2>
+    <div class="faq">
+      <details class="reveal"><summary>{{faq1_q}}</summary><p>{{faq1_a}}</p></details>
+      <details class="reveal"><summary>{{faq2_q}}</summary><p>{{faq2_a}}</p></details>
+      <details class="reveal"><summary>{{faq3_q}}</summary><p>{{faq3_a}}</p></details>
+      <details class="reveal"><summary>{{faq4_q}}</summary><p>{{faq4_a}}</p></details>
+      <details class="reveal"><summary>{{faq5_q}}</summary><p>{{faq5_a}}</p></details>
+      <details class="reveal"><summary>{{faq6_q}}</summary><p>{{faq6_a}}</p></details>
+    </div>
+  </section>
+
+  <div class="final reveal">
+    <img src="{{root}}icon.svg" alt="">
+    <h2>{{final_h2}}</h2>
+    <p class="sub" style="margin:0 auto 28px">{{final_sub}}</p>
+    <a class="btn primary" href="https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg">{{final_btn}}</a>
+  </div>
+</main>
+
+<footer class="wrap">
+  <a href="https://github.com/donsamoylov/puntolite">GitHub</a> ·
+  <a href="https://github.com/donsamoylov/puntolite/releases">{{footer_releases}}</a> ·
+  <a href="https://github.com/donsamoylov/puntolite/issues">{{footer_issue}}</a>
+  <p style="margin-top:14px;font-size:12px">{{footer_legal}}</p>
+</footer>
+
+<script>
+// выбранный вручную язык запоминается — корень больше не переадресует
+document.querySelectorAll('.lang .menu a').forEach(a => a.onclick = () => { try { localStorage.lang = a.dataset.l } catch (e) {} });
+document.addEventListener('click', e => { const d = document.querySelector('.lang'); if (!d.contains(e.target)) d.open = false; });
+
+// копирование команды
+document.getElementById('copy').onclick = e => {
+  navigator.clipboard.writeText(document.querySelector('.code code').textContent);
+  const b = e.currentTarget, old = b.innerHTML; b.textContent = '✓'; setTimeout(() => b.innerHTML = old, 1200);
+};
+
+// перефразы: подсветка по очереди, как в приложении (наведение выбирает)
+const sts = [...document.querySelectorAll('.st')]; let cur = 0, timer;
+const pick = i => { sts.forEach((s, k) => s.classList.toggle('on', k === i)); cur = i; };
+const auto = () => { clearInterval(timer); timer = setInterval(() => pick((cur + 1) % sts.length), 2200); };
+sts.forEach((s, i) => s.onmouseenter = () => { pick(i); clearInterval(timer); });
+document.getElementById('styles').onmouseleave = auto; auto();
+
+// появление при прокрутке
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold: .12});
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>

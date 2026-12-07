@@ -1,26 +1,42 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PuntoLite — проверка текста, перевод, перефразирование и исправление раскладки на Mac</title>
-<meta name="description" content="Проверка орфографии, перевод и перефразирование текста локальной нейросетью, исправление раскладки ghbdtn → привет и смена языка без задержки. Бесплатное приложение для macOS, работает офлайн.">
-<meta name="keywords" content="punto switcher mac, grammarly для русского, проверка орфографии mac, перефразировать текст, переводчик офлайн mac, исправить раскладку, ghbdtn привет, смена языка без задержки, offline grammarly alternative, offline translator mac, local llm mac">
+<title>PuntoLite — offline grammar check, translation, rewrites &amp; layout fixer for Mac</title>
+<meta name="description" content="Grammar check, translation and rewrites from a local AI model, a wrong keyboard layout fixer and an instant input source switch. Free macOS app that works offline.">
+<meta name="keywords" content="offline grammarly alternative, grammar check mac, offline translator mac, paraphrasing tool mac, local llm mac, wrong keyboard layout fixer, punto switcher mac, input source switch delay">
 <link rel="canonical" href="https://donsamoylov.github.io/puntolite/">
+<link rel="alternate" hreflang="en" href="https://donsamoylov.github.io/puntolite/">
+<link rel="alternate" hreflang="ru" href="https://donsamoylov.github.io/puntolite/ru/">
+<link rel="alternate" hreflang="uk" href="https://donsamoylov.github.io/puntolite/uk/">
+<link rel="alternate" hreflang="es" href="https://donsamoylov.github.io/puntolite/es/">
+<link rel="alternate" hreflang="pt" href="https://donsamoylov.github.io/puntolite/pt/">
+<link rel="alternate" hreflang="de" href="https://donsamoylov.github.io/puntolite/de/">
+<link rel="alternate" hreflang="fr" href="https://donsamoylov.github.io/puntolite/fr/">
+<link rel="alternate" hreflang="it" href="https://donsamoylov.github.io/puntolite/it/">
+<link rel="alternate" hreflang="pl" href="https://donsamoylov.github.io/puntolite/pl/">
+<link rel="alternate" hreflang="tr" href="https://donsamoylov.github.io/puntolite/tr/">
+<link rel="alternate" hreflang="ja" href="https://donsamoylov.github.io/puntolite/ja/">
+<link rel="alternate" hreflang="ko" href="https://donsamoylov.github.io/puntolite/ko/">
+<link rel="alternate" hreflang="zh-Hans" href="https://donsamoylov.github.io/puntolite/zh/">
+<link rel="alternate" hreflang="x-default" href="https://donsamoylov.github.io/puntolite/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
-<meta property="og:title" content="PuntoLite — текст без ошибок и на нужном языке">
-<meta property="og:description" content="Проверка, перевод и перефразирование текста локальной нейросетью, исправление раскладки и смена языка без задержки. Бесплатно и офлайн.">
-<meta property="og:image" content="https://donsamoylov.github.io/puntolite/ai-check-ru.jpg">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="PuntoLite — write it right, in the right language">
+<meta property="og:description" content="Grammar check, translation and rewrites from a local AI model, a wrong-layout fixer and an instant language switch for Mac. Free and offline.">
+<meta property="og:image" content="https://donsamoylov.github.io/puntolite/ai-check-en.jpg">
 <meta property="og:url" content="https://donsamoylov.github.io/puntolite/">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"PuntoLite","operatingSystem":"macOS 13+",
  "applicationCategory":"UtilitiesApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
- "description":"Offline grammar check, translation and rephrasing with a local LLM, wrong keyboard layout fixer and instant input source switch for Mac.",
+ "inLanguage":"en","description":"Grammar check, translation and rewrites from a local AI model, a wrong-layout fixer and an instant language switch for Mac. Free and offline.",
  "downloadUrl":"https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg",
  "image":"https://donsamoylov.github.io/puntolite/icon.svg"}
 </script>
+<script>(function(){try{var m={"ru": "ru", "uk": "uk", "es": "es", "pt": "pt", "de": "de", "fr": "fr", "it": "it", "pl": "pl", "tr": "tr", "ja": "ja", "ko": "ko", "zh": "zh"},q=new URLSearchParams(location.search).get('lang'),s=localStorage.lang,l=q||s;if(!l){var n=navigator.languages||[navigator.language];for(var i=0;i<n.length;i++){var b=(n[i]||'').toLowerCase().split('-')[0];if(b==='en'||m[b]){l=b;break}}}if(l&&m[l])location.replace(m[l]+'/')}catch(e){}})()</script>
 <style>
 :root{
   --bg:#0b0d1d; --ink:#eef1ff; --mute:#9aa3c7; --dim:#6b7397;
@@ -49,9 +65,6 @@ header{position:sticky;top:0;z-index:10;backdrop-filter:saturate(160%) blur(18px
 .brand img{width:30px;height:30px}
 .nav nav{display:flex;gap:22px;margin-left:auto;color:var(--mute);font-size:15px}
 .nav nav a:hover{color:var(--ink)}
-.lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;font-size:13px;font-weight:600}
-.lang button{all:unset;cursor:pointer;padding:4px 10px;border-radius:999px;color:var(--mute)}
-.lang button.on{background:var(--accent);color:#fff}
 
 /* герой */
 .hero{padding:88px 0 40px;text-align:center}
@@ -161,9 +174,18 @@ footer a{color:var(--mute)} footer a:hover{color:var(--ink)}
 @media (max-width:560px){.steps{grid-template-columns:1fr}.cmp th,.cmp td{padding:12px 10px;font-size:14px}}
 @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.hero .icon{animation:none}}
 
-/* языки */
-html:not([lang=en]) [data-en]{display:none!important} html[lang=en] [data-ru]{display:none!important}
 .cmp .us.y{color:var(--green)}
+/* выбор языка */
+.lang{position:relative;padding:0;border:0}
+.lang summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--mute);font-size:13px;font-weight:600}
+.lang summary::-webkit-details-marker{display:none}
+.lang summary:hover{color:var(--ink)}
+.lang .menu{position:absolute;right:0;top:calc(100% + 8px);background:#15182c;border:1px solid var(--line);border-radius:14px;padding:6px;
+  display:grid;grid-template-columns:1fr 1fr;gap:2px;min-width:260px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.lang .menu a{padding:7px 10px;border-radius:9px;color:var(--mute);font-weight:500;font-size:14px}
+.lang .menu a:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+.lang .menu a.on{background:var(--accent);color:#fff}
+
 </style>
 </head>
 <body>
@@ -171,46 +193,42 @@ html:not([lang=en]) [data-en]{display:none!important} html[lang=en] [data-ru]{di
 
 <header>
   <div class="wrap nav">
-    <a class="brand" href="#"><img src="icon.svg" alt="">PuntoLite</a>
+    <a class="brand" href="./"><img src="icon.svg" alt="">PuntoLite</a>
     <nav>
-      <a href="#features"><span data-ru>Возможности</span><span data-en>Features</span></a>
-      <a href="#install"><span data-ru>Установка</span><span data-en>Install</span></a>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
       <a href="#faq">FAQ</a>
       <a href="https://github.com/donsamoylov/puntolite">GitHub</a>
     </nav>
-    <div class="lang" role="group" aria-label="Language">
-      <button data-l="ru" class="on">RU</button><button data-l="en">EN</button>
-    </div>
+    <details class="lang">
+      <summary aria-label="Language">🌐 English</summary>
+      <div class="menu"><a href="./" hreflang="en" lang="en" data-l="en" class="on">English</a><a href="ru/" hreflang="ru" lang="ru" data-l="ru">Русский</a><a href="uk/" hreflang="uk" lang="uk" data-l="uk">Українська</a><a href="es/" hreflang="es" lang="es" data-l="es">Español</a><a href="pt/" hreflang="pt" lang="pt" data-l="pt">Português</a><a href="de/" hreflang="de" lang="de" data-l="de">Deutsch</a><a href="fr/" hreflang="fr" lang="fr" data-l="fr">Français</a><a href="it/" hreflang="it" lang="it" data-l="it">Italiano</a><a href="pl/" hreflang="pl" lang="pl" data-l="pl">Polski</a><a href="tr/" hreflang="tr" lang="tr" data-l="tr">Türkçe</a><a href="ja/" hreflang="ja" lang="ja" data-l="ja">日本語</a><a href="ko/" hreflang="ko" lang="ko" data-l="ko">한국어</a><a href="zh/" hreflang="zh-Hans" lang="zh-Hans" data-l="zh">简体中文</a></div>
+    </details>
   </div>
 </header>
 
 <main class="wrap">
   <div class="hero">
     <img class="icon" src="icon.svg" alt="PuntoLite">
-    <div><span class="pill"><span data-ru>✨ Новое — перевод на все ваши языки</span><span data-en>✨ New — translate into all your languages</span></span></div>
-    <h1 data-ru>Текст без ошибок<br>и <span class="grad">на нужном языке</span></h1>
-    <h1 data-en>Write it right,<br><span class="grad">in the right language</span></h1>
-    <p class="lead" data-ru>Проверка, перевод и перефразирование текста локальной нейросетью, исправление раскладки <code>ghbdtn → привет</code> и смена языка без задержки. Бесплатно, офлайн, без аккаунта. Альтернатива Punto Switcher и Grammarly для Mac.</p>
-    <p class="lead" data-en>Grammar check, translation and rewrites from a local AI model, a wrong-layout fixer and an instant language switch. Free, offline, no account — an alternative to Grammarly and Punto Switcher.</p>
+    <div><span class="pill">✨ New — translate into all your languages</span></div>
+    <h1>Write it right,<br><span class="grad">in the right language</span></h1>
+    <p class="lead">Grammar check, translation and rewrites from a local AI model, a wrong-layout fixer and an instant language switch. Free, offline, no account — an alternative to Grammarly and Punto Switcher.</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
-        <span data-ru>Скачать для Mac</span><span data-en>Download for Mac</span>
+        Download for Mac
       </a>
       <a class="btn ghost" href="https://github.com/donsamoylov/puntolite">★ GitHub</a>
     </div>
-    <div class="meta" data-ru>macOS 13+ · Apple Silicon и Intel · бесплатно и с открытым кодом</div>
-    <div class="meta" data-en>macOS 13+ · Apple Silicon & Intel · free and open source</div>
+    <div class="meta">macOS 13+ · Apple Silicon &amp; Intel · free and open source</div>
     <div class="shot reveal">
-      <img data-ru src="ai-check-ru.jpg" alt="PuntoLite AI Check: ошибки подчёркнуты, рядом готовое исправление; вкладки «Перевод» и «Перефраз»" width="1280" height="596">
-      <img data-en src="ai-check-en.jpg" alt="PuntoLite AI Check: mistakes underlined, the fix ready; Translate and Rephrase tabs" width="1280" height="539">
+      <img src="ai-check-en.jpg" alt="PuntoLite AI Check: mistakes underlined, the fix ready; Translate and Rephrase tabs" width="1280" height="539">
     </div>
   </div>
 
   <section id="features">
-    <div class="kicker reveal" data-ru>Что умеет</div><div class="kicker reveal" data-en>What it does</div>
-    <h2 class="reveal" data-ru>Три клавиши — и текст<br>на нужном языке и без ошибок</h2>
-    <h2 class="reveal" data-en>Three shortcuts. Right language,<br>no typos.</h2>
+    <div class="kicker reveal">What it does</div>
+    <h2 class="reveal">Three shortcuts. Right language,<br>no typos.</h2>
 
     <div class="features">
       <!-- 1. AI Check -->
@@ -218,35 +236,24 @@ html:not([lang=en]) [data-en]{display:none!important} html[lang=en] [data-ru]{di
         <div>
           <span class="rank">01</span>
           <div class="keys"><kbd>⌃</kbd><kbd>⌥</kbd></div>
-          <h3 data-ru>AI Check · перефраз</h3><h3 data-en>AI Check · Rephrase</h3>
-          <p data-ru>Выделите текст в Telegram, Slack, почте или браузере и нажмите Control + Option. Ошибки подчёркнуты, исправление готово, а на соседних вкладках — перевод и три перефраза.</p>
-          <p data-en>Select text in any app and tap Control + Option. Mistakes are underlined, the fix is ready, and the next tabs hold translations and three rewrites.</p>
-          <ul data-ru>
-            <li>орфография, пунктуация, грамматика — русский и английский</li>
-            <li>клик по правке — отменить или вернуть</li>
-            <li>← → — вкладки, ↩ — заменить выделенное, 1–4 — вставить вариант</li>
-            <li>нейросеть Qwen работает на вашем Mac — текст никуда не уходит</li>
-          </ul>
-          <ul data-en>
-            <li>spelling, punctuation, grammar — English and Russian</li>
+          <h3>AI Check · Rephrase</h3>
+          <p>Select text in any app and tap Control + Option. Mistakes are underlined, the fix is ready, and the next tabs hold translations and three rewrites.</p>
+          <ul>
+            <li>spelling, punctuation, grammar — in your languages</li>
             <li>click any change to undo or redo it</li>
             <li>← → switch tabs, ↩ replaces the selection, 1–4 insert an option</li>
             <li>a local Qwen model — your text never leaves your Mac</li>
           </ul>
-          <span class="badge" data-ru>Опционально · модель 5,7 ГБ качается по галочке</span>
-          <span class="badge" data-en>Optional · 5.7 GB model downloads when you turn it on</span>
+          <span class="badge">Optional · 5.7 GB model downloads when you turn it on</span>
         </div>
         <div>
           <div class="styles" id="styles">
-            <div class="st on" data-i="0"><span class="n">1</span><div><b data-ru>Нативно</b><b data-en>Natural</b>
-              <span data-ru>привет, кажется, это работает неправильно. давай завтра созвонимся и обсудим проект</span>
-              <span data-en>hey, i think we should've met earlier — there was a lot to go over about the release</span></div></div>
-            <div class="st" data-i="1"><span class="n">2</span><div><b data-ru>Формально</b><b data-en>Formal</b>
-              <span data-ru>добрый день! похоже, это работает некорректно. предлагаю завтра созвониться и обсудить проект</span>
-              <span data-en>hello, i believe we should have met earlier, as there were many matters to discuss regarding the release</span></div></div>
-            <div class="st" data-i="2"><span class="n">3</span><div><b data-ru>Неформально</b><b data-en>Casual</b>
-              <span data-ru>привет, походу оно криво работает. го завтра созвон, обсудим проект 🔥</span>
-              <span data-en>ngl we should've met earlier, tons of release stuff to talk about</span></div></div>
+            <div class="st on" data-i="0"><span class="n">1</span><div><b>Natural</b>
+              <span>hey, i think we should've met earlier — there was a lot to go over about the release</span></div></div>
+            <div class="st" data-i="1"><span class="n">2</span><div><b>Formal</b>
+              <span>hello, i believe we should have met earlier, as there were many matters to discuss regarding the release</span></div></div>
+            <div class="st" data-i="2"><span class="n">3</span><div><b>Casual</b>
+              <span>ngl we should've met earlier, tons of release stuff to talk about</span></div></div>
           </div>
         </div>
       </div>
@@ -256,16 +263,9 @@ html:not([lang=en]) [data-en]{display:none!important} html[lang=en] [data-ru]{di
         <div>
           <span class="rank">02</span>
           <div class="keys"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>→</kbd></div>
-          <h3 data-ru>Перевод на все ваши языки</h3><h3 data-en>Translate into all your languages</h3>
-          <p data-ru>Вкладка «Перевод» сразу показывает текст на каждом языке ваших раскладок — кроме языка, на котором он написан. Естественно, как написал бы носитель, а не дословно.</p>
-          <p data-en>The Translate tab shows your text in every language of your keyboards except the one it's written in. Natural, the way a native speaker would put it, not word for word.</p>
-          <ul data-ru>
-            <li>языки берутся из клавиатур: добавили раскладку — появился язык</li>
-            <li>меню «Языки перевода» — добавить немецкий, французский, испанский, китайский… или убрать лишние</li>
-            <li>сленг, тон и эмодзи сохраняются, опечатки исправляются</li>
-            <li>офлайн, той же моделью — модель считает только открытую вкладку</li>
-          </ul>
-          <ul data-en>
+          <h3>Translate into all your languages</h3>
+          <p>The Translate tab shows your text in every language of your keyboards except the one it's written in. Natural, the way a native speaker would put it, not word for word.</p>
+          <ul>
             <li>languages come from your keyboards: add a layout, get a language</li>
             <li>“Translation languages” menu — add German, French, Spanish, Chinese… or remove some</li>
             <li>slang, tone and emoji kept, typos fixed</li>
@@ -273,8 +273,7 @@ html:not([lang=en]) [data-en]{display:none!important} html[lang=en] [data-ru]{di
           </ul>
         </div>
         <div class="shot">
-          <img data-ru src="translate-ru.jpg" alt="PuntoLite: перевод выделенного текста на английский, украинский и немецкий офлайн" width="1075" height="1034" loading="lazy">
-          <img data-en src="translate-en.jpg" alt="PuntoLite: offline translation of the selected text" width="1075" height="734" loading="lazy">
+          <img src="translate-en.jpg" alt="PuntoLite: offline translation of the selected text" width="1075" height="734" loading="lazy">
         </div>
       </div>
 
@@ -282,9 +281,8 @@ html:not([lang=en]) [data-en]{display:none!important} html[lang=en] [data-ru]{di
       <div class="f reveal">
         <span class="rank">03</span>
         <div class="keys"><kbd>⌥</kbd></div>
-        <h3 data-ru>Исправление раскладки</h3><h3 data-en>Wrong layout fixer</h3>
-        <p data-ru>Набрали не в той раскладке — нажмите Option. Без выделения PuntoLite сам найдёт и исправит только «кривые» слова. Нажмите ещё раз — слова уйдут в следующую раскладку: работает со всеми вашими языками.</p>
-        <p data-en>Typed in the wrong layout? Press Option. With nothing selected, PuntoLite finds and fixes only the broken words. Press again to move them to your next layout — works with all your languages.</p>
+        <h3>Wrong layout fixer</h3>
+        <p>Typed in the wrong layout? Press Option. With nothing selected, PuntoLite finds and fixes only the broken words. Press again to move them to your next layout — works with all your languages.</p>
         <div class="demo"><span class="bad">ghbdtn? rfr ltkf&amp;</span><span class="arr">→</span><span class="good">привет, как дела?</span></div>
       </div>
 
@@ -292,117 +290,83 @@ html:not([lang=en]) [data-en]{display:none!important} html[lang=en] [data-ru]{di
       <div class="f reveal">
         <span class="rank">04</span>
         <div class="keys"><kbd>fn</kbd><kbd>🌐</kbd></div>
-        <h3 data-ru>Смена языка без задержки</h3><h3 data-en>Instant language switch</h3>
-        <p data-ru>macOS специально притормаживает кнопку смены языка, и первые буквы уходят не на том языке. PuntoLite убирает задержку — для любых языков.</p>
-        <p data-en>macOS deliberately delays the language key, so the first letters come out wrong. PuntoLite removes the delay — for any language.</p>
-        <div class="demo"><span class="good" data-ru>с первого нажатия, даже когда приложение закрыто</span><span class="good" data-en>first press, even when the app is closed</span></div>
+        <h3>Instant language switch</h3>
+        <p>macOS deliberately delays the language key, so the first letters come out wrong. PuntoLite removes the delay — for any language.</p>
+        <div class="demo"><span class="good">first press, even when the app is closed</span></div>
       </div>
 
       <!-- 5. Last word -->
       <div class="f reveal">
         <span class="rank">05</span>
         <div class="keys"><kbd>⌥</kbd><kbd>␣</kbd></div>
-        <h3 data-ru>Последнее слово</h3><h3 data-en>Just the last word</h3>
-        <p data-ru>Option + Пробел конвертирует только слово перед курсором — всё остальное не трогает.</p>
-        <p data-en>Option + Space converts only the word before the cursor and leaves the rest alone.</p>
+        <h3>Just the last word</h3>
+        <p>Option + Space converts only the word before the cursor and leaves the rest alone.</p>
         <div class="demo"><span>ссылка на <span class="bad">ghjtrn</span></span><span class="arr">→</span><span class="good">проект</span></div>
       </div>
     </div>
   </section>
 
   <section>
-    <div class="kicker reveal" data-ru>Сравнение</div><div class="kicker reveal" data-en>Compare</div>
-    <h2 class="reveal" data-ru>Одно маленькое приложение<br>вместо трёх</h2>
-    <h2 class="reveal" data-en>One tiny app<br>instead of three</h2>
+    <div class="kicker reveal">Compare</div>
+    <h2 class="reveal">One tiny app<br>instead of three</h2>
     <div class="cmp reveal">
       <table>
         <tr><th></th><th class="us">PuntoLite</th><th>Punto Switcher</th><th>Grammarly</th></tr>
-        <tr><td data-ru>Проверка и перефразирование</td><td data-en>Grammar check &amp; rewrites</td><td class="us y">✓</td><td class="n">—</td><td class="y">✓</td></tr>
-        <tr><td data-ru>Перевод без интернета</td><td data-en>Offline translation</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
-        <tr><td data-ru>Русский язык в проверке</td><td data-en>Russian support</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
-        <tr><td data-ru>Работает офлайн</td><td data-en>Works offline</td><td class="us y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
-        <tr><td data-ru>Исправление раскладки</td><td data-en>Wrong layout fixer</td><td class="us y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
-        <tr><td data-ru>Смена языка без задержки</td><td data-en>Instant language switch</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
-        <tr><td data-ru>Поддерживается на новых macOS</td><td data-en>Maintained for new macOS</td><td class="us y">✓</td><td class="n">—</td><td class="y">✓</td></tr>
+        <tr><td>Grammar check &amp; rewrites</td><td class="us y">✓</td><td class="n">—</td><td class="y">✓</td></tr>
+        <tr><td>Offline translation</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
+        <tr><td>Checks languages beyond English</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
+        <tr><td>Works offline</td><td class="us y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
+        <tr><td>Wrong layout fixer</td><td class="us y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
+        <tr><td>Instant language switch</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
+        <tr><td>Maintained for new macOS</td><td class="us y">✓</td><td class="n">—</td><td class="y">✓</td></tr>
       </table>
     </div>
   </section>
 
   <section id="install">
-    <div class="kicker reveal" data-ru>Установка</div><div class="kicker reveal" data-en>Install</div>
-    <h2 class="reveal" data-ru>Две минуты — и готово</h2><h2 class="reveal" data-en>Ready in two minutes</h2>
+    <div class="kicker reveal">Install</div>
+    <h2 class="reveal">Ready in two minutes</h2>
     <div class="steps">
-      <div class="step reveal"><h4 data-ru>Скачайте</h4><h4 data-en>Download</h4>
-        <p data-ru>Откройте <a href="https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg"><u>PuntoLite.dmg</u></a> и перетащите приложение в «Программы».</p>
-        <p data-en>Open <a href="https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg"><u>PuntoLite.dmg</u></a> and drag the app to Applications.</p></div>
-      <div class="step reveal"><h4 data-ru>Снимите блокировку</h4><h4 data-en>Unblock it</h4>
-        <p data-ru>Приложение не подписано в Apple — выполните команду ниже в Терминале.</p>
-        <p data-en>The app isn't notarized by Apple — run the command below in Terminal.</p></div>
-      <div class="step reveal"><h4 data-ru>Дайте доступ</h4><h4 data-en>Allow access</h4>
-        <p data-ru>Для ⌥ и ⌃⌥: Конфиденциальность → Универсальный доступ → PuntoLite.</p>
-        <p data-en>For ⌥ and ⌃⌥: Privacy &amp; Security → Accessibility → PuntoLite.</p></div>
-      <div class="step reveal"><h4 data-ru>Включите AI Check</h4><h4 data-en>Turn on AI Check</h4>
-        <p data-ru>Меню PuntoLite → галочка «AI Check · перефраз · перевод». По желанию.</p>
-        <p data-en>PuntoLite menu → check “AI Check · Rephrase · Translate”. Optional.</p></div>
+      <div class="step reveal"><h4>Download</h4><p>Open <a href="https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg"><u>PuntoLite.dmg</u></a> and drag the app to Applications.</p></div>
+      <div class="step reveal"><h4>Unblock it</h4><p>The app isn't notarized by Apple — run the command below in Terminal.</p></div>
+      <div class="step reveal"><h4>Allow access</h4><p>For ⌥ and ⌃⌥: Privacy &amp; Security → Accessibility → PuntoLite.</p></div>
+      <div class="step reveal"><h4>Turn on AI Check</h4><p>PuntoLite menu → check “AI Check · Rephrase · Translate”. Optional.</p></div>
     </div>
-    <div class="code reveal"><code>xattr -dr com.apple.quarantine /Applications/PuntoLite.app</code><button id="copy"><span data-ru>Копировать</span><span data-en>Copy</span></button></div>
+    <div class="code reveal"><code>xattr -dr com.apple.quarantine /Applications/PuntoLite.app</code><button id="copy">Copy</button></div>
   </section>
 
   <section id="faq">
     <div class="kicker reveal">FAQ</div>
-    <h2 class="reveal" data-ru>Вопросы</h2><h2 class="reveal" data-en>Questions</h2>
+    <h2 class="reveal">Questions</h2>
     <div class="faq">
-      <details class="reveal"><summary><span data-ru>Мой текст куда-то отправляется?</span><span data-en>Does my text go anywhere?</span></summary>
-        <p data-ru>Нет. Модель скачивается один раз и работает на вашем Mac. В интернет PuntoLite ходит только за обновлениями и за самой моделью.</p>
-        <p data-en>No. The model is downloaded once and runs on your Mac. PuntoLite only goes online for updates and the model itself.</p></details>
-      <details class="reveal"><summary><span data-ru>Сколько места и памяти нужно для AI Check?</span><span data-en>How much disk and memory does AI Check need?</span></summary>
-        <p data-ru>Модель занимает 5,7 ГБ; комфортно на Mac с 16 ГБ памяти, быстрее всего на Apple Silicon. Снимете галочку или удалите приложение — модель удалится.</p>
-        <p data-en>The model takes 5.7 GB; 16 GB of RAM is comfortable, Apple Silicon is fastest. Turn it off or delete the app and the model is removed.</p></details>
-      <details class="reveal"><summary><span data-ru>На какие языки переводит?</span><span data-en>Which languages does it translate into?</span></summary>
-        <p data-ru>На языки ваших клавиатур, кроме языка самого текста. Ещё языки добавляются в меню PuntoLite → «Языки перевода»: английский, русский, украинский, немецкий, французский, испанский, итальянский, португальский, польский, турецкий, китайский, японский, корейский, арабский.</p>
-        <p data-en>Into the languages of your keyboards, except the text's own. Add more in PuntoLite menu → Translation languages: English, Russian, Ukrainian, German, French, Spanish, Italian, Portuguese, Polish, Turkish, Chinese, Japanese, Korean, Arabic.</p></details>
-      <details class="reveal"><summary><span data-ru>macOS пишет «PuntoLite повреждён»</span><span data-en>macOS says “PuntoLite is damaged”</span></summary>
-        <p data-ru>Выполните команду из раздела «Установка» и запустите приложение снова.</p>
-        <p data-en>Run the command from the Install section and launch the app again.</p></details>
-      <details class="reveal"><summary><span data-ru>Fn+стрелки и Fn+F1–F12 работают?</span><span data-en>Do Fn+arrows and Fn+F1–F12 still work?</span></summary>
-        <p data-ru>Пока включена «Мгновенная смена языка» — нет, Fn отдана под смену языка. Снимите галочку в меню — всё вернётся как было.</p>
-        <p data-en>Not while “Instant language switch” is on — Fn is used for switching. Uncheck it in the menu to restore macOS defaults.</p></details>
-      <details class="reveal"><summary><span data-ru>Это платно?</span><span data-en>Is it paid?</span></summary>
-        <p data-ru>Нет. Бесплатно, с открытым кодом, без аккаунтов и подписок.</p>
-        <p data-en>No. Free and open source, no account, no subscription.</p></details>
+      <details class="reveal"><summary>Does my text go anywhere?</summary><p>No. The model is downloaded once and runs on your Mac. PuntoLite only goes online for updates and the model itself.</p></details>
+      <details class="reveal"><summary>How much disk and memory does AI Check need?</summary><p>The model takes 5.7 GB; 16 GB of RAM is comfortable, Apple Silicon is fastest. Turn it off or delete the app and the model is removed.</p></details>
+      <details class="reveal"><summary>Which languages does it translate into?</summary><p>Into the languages of your keyboards, except the text's own. Add more in PuntoLite menu → Translation languages: English, Russian, Ukrainian, German, French, Spanish, Italian, Portuguese, Polish, Turkish, Chinese, Japanese, Korean, Arabic.</p></details>
+      <details class="reveal"><summary>macOS says “PuntoLite is damaged”</summary><p>Run the command from the Install section and launch the app again.</p></details>
+      <details class="reveal"><summary>Do Fn+arrows and Fn+F1–F12 still work?</summary><p>Not while “Instant language switch” is on — Fn is used for switching. Uncheck it in the menu to restore macOS defaults.</p></details>
+      <details class="reveal"><summary>Is it paid?</summary><p>No. Free and open source, no account, no subscription.</p></details>
     </div>
   </section>
 
   <div class="final reveal">
     <img src="icon.svg" alt="">
-    <h2 data-ru>Печатайте быстрее и без ошибок</h2><h2 data-en>Type faster, without typos</h2>
-    <p class="sub" style="margin:0 auto 28px" data-ru>Бесплатно для macOS 13+ · Apple Silicon и Intel</p>
-    <p class="sub" style="margin:0 auto 28px" data-en>Free for macOS 13+ · Apple Silicon &amp; Intel</p>
-    <a class="btn primary" href="https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg"><span data-ru>Скачать PuntoLite</span><span data-en>Download PuntoLite</span></a>
+    <h2>Type faster, without typos</h2>
+    <p class="sub" style="margin:0 auto 28px">Free for macOS 13+ · Apple Silicon &amp; Intel</p>
+    <a class="btn primary" href="https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg">Download PuntoLite</a>
   </div>
 </main>
 
 <footer class="wrap">
   <a href="https://github.com/donsamoylov/puntolite">GitHub</a> ·
-  <a href="https://github.com/donsamoylov/puntolite/releases"><span data-ru>Все версии</span><span data-en>Releases</span></a> ·
-  <a href="https://github.com/donsamoylov/puntolite/issues"><span data-ru>Сообщить о проблеме</span><span data-en>Report an issue</span></a>
-  <p style="margin-top:14px;font-size:12px" data-ru>PuntoLite — независимый проект с открытым кодом, не связан с ООО «Яндекс» и Grammarly Inc. Punto Switcher и Grammarly — товарные знаки их правообладателей; упоминаются только для сравнения.</p>
-  <p style="margin-top:14px;font-size:12px" data-en>PuntoLite is an independent open-source project, not affiliated with Yandex or Grammarly Inc. Punto Switcher and Grammarly are trademarks of their respective owners, mentioned for comparison only.</p>
+  <a href="https://github.com/donsamoylov/puntolite/releases">Releases</a> ·
+  <a href="https://github.com/donsamoylov/puntolite/issues">Report an issue</a>
+  <p style="margin-top:14px;font-size:12px">PuntoLite is an independent open-source project, not affiliated with Yandex or Grammarly Inc. Punto Switcher and Grammarly are trademarks of their respective owners, mentioned for comparison only.</p>
 </footer>
 
 <script>
-// язык: ?lang=en, иначе язык браузера
-const setLang = l => {
-  document.documentElement.lang = l;
-  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
-  document.title = l === 'en' ? 'PuntoLite — offline grammar check, translation, rewrites & layout fixer for Mac'
-                              : 'PuntoLite — проверка текста, перевод, перефразирование и исправление раскладки на Mac';
-};
-const q = new URLSearchParams(location.search).get('lang');
-setLang(q || (navigator.language || 'ru').toLowerCase().startsWith('ru') ? (q || 'ru') : 'en');
-document.querySelectorAll('.lang button').forEach(b => b.onclick = () => {
-  setLang(b.dataset.l); history.replaceState(null, '', b.dataset.l === 'en' ? '?lang=en' : location.pathname);
-});
+// выбранный вручную язык запоминается — корень больше не переадресует
+document.querySelectorAll('.lang .menu a').forEach(a => a.onclick = () => { try { localStorage.lang = a.dataset.l } catch (e) {} });
+document.addEventListener('click', e => { const d = document.querySelector('.lang'); if (!d.contains(e.target)) d.open = false; });
 
 // копирование команды
 document.getElementById('copy').onclick = e => {

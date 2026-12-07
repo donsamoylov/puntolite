@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PuntoLite — Mac用オフライン文章校正・翻訳・言い換えアプリ（無料）</title>
+<meta name="description" content="ローカルAIで文法チェック、翻訳、言い換えをオフラインで。入力ソースの誤入力修正と瞬時の言語切り替えも。アカウント不要の無料macOSアプリ。">
+<meta name="keywords" content="文章校正 mac, 文法チェック 英語 mac, オフライン 翻訳 mac, 言い換え ツール, grammarly 代替, ローカルLLM mac, 入力ソース 切り替え 遅い, punto switcher mac">
+<link rel="canonical" href="https://donsamoylov.github.io/puntolite/ja/">
+<link rel="alternate" hreflang="en" href="https://donsamoylov.github.io/puntolite/">
+<link rel="alternate" hreflang="ru" href="https://donsamoylov.github.io/puntolite/ru/">
+<link rel="alternate" hreflang="uk" href="https://donsamoylov.github.io/puntolite/uk/">
+<link rel="alternate" hreflang="es" href="https://donsamoylov.github.io/puntolite/es/">
+<link rel="alternate" hreflang="pt" href="https://donsamoylov.github.io/puntolite/pt/">
+<link rel="alternate" hreflang="de" href="https://donsamoylov.github.io/puntolite/de/">
+<link rel="alternate" hreflang="fr" href="https://donsamoylov.github.io/puntolite/fr/">
+<link rel="alternate" hreflang="it" href="https://donsamoylov.github.io/puntolite/it/">
+<link rel="alternate" hreflang="pl" href="https://donsamoylov.github.io/puntolite/pl/">
+<link rel="alternate" hreflang="tr" href="https://donsamoylov.github.io/puntolite/tr/">
+<link rel="alternate" hreflang="ja" href="https://donsamoylov.github.io/puntolite/ja/">
+<link rel="alternate" hreflang="ko" href="https://donsamoylov.github.io/puntolite/ko/">
+<link rel="alternate" hreflang="zh-Hans" href="https://donsamoylov.github.io/puntolite/zh/">
+<link rel="alternate" hreflang="x-default" href="https://donsamoylov.github.io/puntolite/">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="PuntoLite — 正しい言語で、正しい文章を">
+<meta property="og:description" content="ローカルAIによる文法チェック、翻訳、言い換えに、入力ソースの誤入力修正と瞬時の言語切り替え。Mac向け、無料・オフライン。">
+<meta property="og:image" content="https://donsamoylov.github.io/puntolite/ai-check-en.jpg">
+<meta property="og:url" content="https://donsamoylov.github.io/puntolite/ja/">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PuntoLite","operatingSystem":"macOS 13+",
+ "applicationCategory":"UtilitiesApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+ "inLanguage":"ja","description":"ローカルAIによる文法チェック、翻訳、言い換えに、入力ソースの誤入力修正と瞬時の言語切り替え。Mac向け、無料・オフライン。",
+ "downloadUrl":"https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg",
+ "image":"https://donsamoylov.github.io/puntolite/icon.svg"}
+</script>
+
+<style>
+:root{
+  --bg:#0b0d1d; --ink:#eef1ff; --mute:#9aa3c7; --dim:#6b7397;
+  --accent:#0a84ff; --accent2:#3aa0ff; --card:#15182c; --line:rgba(255,255,255,.08);
+  --green:#59e38a; --red:#ff5a5f;
+  --r:22px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* фон: мягкое свечение */
+.glow{position:fixed;inset:-20vh -10vw auto;height:120vh;pointer-events:none;z-index:-1;
+  background:radial-gradient(40vw 40vw at 20% 10%,rgba(98,60,214,.35),transparent 60%),
+             radial-gradient(45vw 45vw at 85% 20%,rgba(10,132,255,.32),transparent 60%),
+             radial-gradient(50vw 30vw at 50% 90%,rgba(10,90,200,.18),transparent 70%)}
+
+/* шапка */
+header{position:sticky;top:0;z-index:10;backdrop-filter:saturate(160%) blur(18px);-webkit-backdrop-filter:saturate(160%) blur(18px);
+  background:rgba(11,13,29,.6);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:20px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.brand img{width:30px;height:30px}
+.nav nav{display:flex;gap:22px;margin-left:auto;color:var(--mute);font-size:15px}
+.nav nav a:hover{color:var(--ink)}
+
+/* герой */
+.hero{padding:88px 0 40px;text-align:center}
+.hero .icon{width:132px;height:132px;filter:drop-shadow(0 24px 40px rgba(10,100,255,.45));animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.pill{display:inline-flex;gap:8px;align-items:center;margin:26px 0 18px;padding:6px 14px;border-radius:999px;
+  background:rgba(10,132,255,.14);border:1px solid rgba(10,132,255,.35);color:#9ccaff;font-size:14px;font-weight:600}
+h1{font-size:clamp(40px,6.4vw,76px);line-height:1.03;letter-spacing:-.035em;font-weight:800}
+h1 .grad{background:linear-gradient(100deg,#7cc0ff,#0a84ff 45%,#8f6bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{max-width:720px;margin:22px auto 0;color:var(--mute);font-size:clamp(17px,2vw,21px)}
+.lead code{font:600 .9em ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:15px 26px;border-radius:14px;font-weight:700;font-size:17px;transition:transform .15s,box-shadow .15s}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:#fff;box-shadow:0 10px 30px rgba(10,132,255,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(10,132,255,.55),inset 0 1px 0 rgba(255,255,255,.3)}
+.btn.ghost{border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.btn.ghost:hover{background:rgba(255,255,255,.08)}
+.meta{margin-top:16px;color:var(--dim);font-size:14px}
+.shot{margin:56px auto 0;max-width:1040px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);
+  box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.03)}
+.shot img{display:block;width:100%;height:auto}
+.f .shot{margin:0;box-shadow:none}
+
+/* секции */
+section{padding:96px 0 0}
+.kicker{color:var(--accent2);font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+h2{font-size:clamp(30px,4.2vw,48px);line-height:1.08;letter-spacing:-.025em;margin:10px 0 16px;font-weight:800}
+.sub{color:var(--mute);max-width:680px;font-size:19px}
+
+/* ранжированные функции */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+.f{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid var(--line);
+  border-radius:var(--r);padding:26px 24px 24px;overflow:hidden}
+.f.hero-f{grid-column:span 3;display:grid;grid-template-columns:1.05fr 1fr;gap:34px;align-items:center;padding:34px;
+  background:radial-gradient(60% 120% at 0% 0%,rgba(10,132,255,.22),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02))}
+.rank{position:absolute;top:18px;right:22px;font-size:64px;font-weight:900;line-height:1;color:rgba(255,255,255,.05)}
+.keys{display:flex;gap:6px;margin-bottom:14px}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;padding:0 12px;border-radius:10px;
+  background:linear-gradient(180deg,var(--accent2),var(--accent));color:#fff;font:700 18px -apple-system,system-ui,sans-serif;
+  box-shadow:0 4px 0 #0050c0,0 10px 20px rgba(10,132,255,.3)}
+.f h3{font-size:22px;letter-spacing:-.01em;margin-bottom:8px}
+.f p{color:var(--mute);font-size:16px}
+.f ul{list-style:none;margin-top:14px;display:grid;gap:8px;color:var(--mute);font-size:16px}
+.f li::before{content:"✓";color:var(--green);font-weight:800;margin-right:9px}
+.f img{width:100%;border-radius:16px;border:1px solid var(--line);display:block}
+.demo{font:600 18px ui-monospace,SFMono-Regular,Menlo,monospace;margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.demo .bad{text-decoration:underline wavy var(--red);text-underline-offset:5px}
+.demo .good{color:var(--green);font-family:-apple-system,system-ui,sans-serif}
+.demo .arr{color:var(--dim)}
+.badge{display:inline-block;margin-top:14px;padding:4px 10px;border-radius:8px;background:rgba(89,227,138,.12);color:var(--green);font-size:13px;font-weight:700}
+
+/* стилей перефраза — живая витрина */
+.styles{display:grid;gap:10px;margin-top:20px}
+.st{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);
+  cursor:pointer;transition:background .15s,border-color .15s}
+.st:hover,.st.on{background:rgba(10,132,255,.18);border-color:rgba(10,132,255,.45)}
+.st b{display:block;font-size:12px;letter-spacing:.06em;color:#9ccaff;text-transform:uppercase}
+.st span{font-size:15.5px}
+.st .n{font-weight:800;color:var(--dim);min-width:12px}
+
+/* сравнение */
+.cmp{margin-top:36px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.cmp table{width:100%;border-collapse:collapse;font-size:16px}
+.cmp th,.cmp td{padding:15px 20px;text-align:left;border-bottom:1px solid var(--line)}
+.cmp th{color:var(--mute);font-weight:600;font-size:14px;background:rgba(255,255,255,.03)}
+.cmp td:not(:first-child),.cmp th:not(:first-child){text-align:center}
+.cmp tr:last-child td{border-bottom:0}
+.cmp .us{background:rgba(10,132,255,.1);color:#fff;font-weight:700}
+.y{color:var(--green);font-weight:800}.n{color:var(--dim)}
+
+/* установка */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:36px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:10px;
+  background:rgba(10,132,255,.18);color:#9ccaff;font-weight:800;margin-bottom:14px}
+.step h4{font-size:17px;margin-bottom:6px}
+.step p{color:var(--mute);font-size:15px}
+.code{display:flex;align-items:center;gap:10px;margin-top:18px;background:#070815;border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+  font:14.5px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+.code code{flex:1;white-space:nowrap;color:#cfe3ff}
+.code button{all:unset;cursor:pointer;padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.08);font:600 13px -apple-system,system-ui;color:var(--ink)}
+.code button:hover{background:rgba(255,255,255,.14)}
+
+/* FAQ */
+.faq{margin-top:30px;display:grid;gap:12px}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::after{content:"+";color:var(--dim);font-size:22px;line-height:1}
+details[open] summary::after{content:"−"}
+details p{color:var(--mute);margin-top:10px}
+
+/* финал */
+.final{margin:110px 0 0;padding:64px 24px;text-align:center;border-radius:28px;border:1px solid rgba(10,132,255,.35);
+  background:radial-gradient(70% 140% at 50% 0%,rgba(10,132,255,.28),transparent 70%),var(--card)}
+.final img{width:84px;margin-bottom:12px}
+footer{padding:50px 0 60px;color:var(--dim);font-size:14px;text-align:center}
+footer a{color:var(--mute)} footer a:hover{color:var(--ink)}
+
+/* появление при прокрутке */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+@media (max-width:900px){
+  .features{grid-template-columns:1fr}.f.hero-f{grid-column:auto;grid-template-columns:1fr;padding:24px}
+  .steps{grid-template-columns:1fr 1fr}.nav nav{display:none}.lang{margin-left:auto}
+}
+@media (max-width:560px){.steps{grid-template-columns:1fr}.cmp th,.cmp td{padding:12px 10px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.hero .icon{animation:none}}
+
+.cmp .us.y{color:var(--green)}
+/* выбор языка */
+.lang{position:relative;padding:0;border:0}
+.lang summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--mute);font-size:13px;font-weight:600}
+.lang summary::-webkit-details-marker{display:none}
+.lang summary:hover{color:var(--ink)}
+.lang .menu{position:absolute;right:0;top:calc(100% + 8px);background:#15182c;border:1px solid var(--line);border-radius:14px;padding:6px;
+  display:grid;grid-template-columns:1fr 1fr;gap:2px;min-width:260px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.lang .menu a{padding:7px 10px;border-radius:9px;color:var(--mute);font-weight:500;font-size:14px}
+.lang .menu a:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+.lang .menu a.on{background:var(--accent);color:#fff}
+
+</style>
+</head>
+<body>
+<div class="glow"></div>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="./"><img src="../icon.svg" alt="">PuntoLite</a>
+    <nav>
+      <a href="#features">機能</a>
+      <a href="#install">インストール</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/donsamoylov/puntolite">GitHub</a>
+    </nav>
+    <details class="lang">
+      <summary aria-label="Language">🌐 日本語</summary>
+      <div class="menu"><a href="../" hreflang="en" lang="en" data-l="en">English</a><a href="../ru/" hreflang="ru" lang="ru" data-l="ru">Русский</a><a href="../uk/" hreflang="uk" lang="uk" data-l="uk">Українська</a><a href="../es/" hreflang="es" lang="es" data-l="es">Español</a><a href="../pt/" hreflang="pt" lang="pt" data-l="pt">Português</a><a href="../de/" hreflang="de" lang="de" data-l="de">Deutsch</a><a href="../fr/" hreflang="fr" lang="fr" data-l="fr">Français</a><a href="../it/" hreflang="it" lang="it" data-l="it">Italiano</a><a href="../pl/" hreflang="pl" lang="pl" data-l="pl">Polski</a><a href="../tr/" hreflang="tr" lang="tr" data-l="tr">Türkçe</a><a href="../ja/" hreflang="ja" lang="ja" data-l="ja" class="on">日本語</a><a href="../ko/" hreflang="ko" lang="ko" data-l="ko">한국어</a><a href="../zh/" hreflang="zh-Hans" lang="zh-Hans" data-l="zh">简体中文</a></div>
+    </details>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <img class="icon" src="../icon.svg" alt="PuntoLite">
+    <div><span class="pill">✨ 新機能 — 使っている全言語へ翻訳</span></div>
+    <h1>正しい言語で、<br><span class="grad">正しい文章を</span></h1>
+    <p class="lead">ローカルAIによる文法チェック、翻訳、言い換え。さらに入力ソースの誤入力修正と瞬時の言語切り替えも。無料・オフライン・アカウント不要。Grammarly や Punto Switcher の代わりに。</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
+        Mac版をダウンロード
+      </a>
+      <a class="btn ghost" href="https://github.com/donsamoylov/puntolite">★ GitHub</a>
+    </div>
+    <div class="meta">macOS 13以降 · Apple Silicon &amp; Intel · 無料・オープンソース</div>
+    <div class="shot reveal">
+      <img src="../ai-check-en.jpg" alt="PuntoLite AI Check：誤りに下線、修正案を表示。翻訳・言い換えタブ付き" width="1280" height="539">
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="kicker reveal">できること</div>
+    <h2 class="reveal">ショートカットは3つ。<br>正しい言語で、誤字なく。</h2>
+
+    <div class="features">
+      <!-- 1. AI Check -->
+      <div class="f hero-f reveal">
+        <div>
+          <span class="rank">01</span>
+          <div class="keys"><kbd>⌃</kbd><kbd>⌥</kbd></div>
+          <h3>AI Check · 言い換え</h3>
+          <p>どのアプリでもテキストを選択して Control + Option をタップ。誤りに下線が引かれ、修正案がすぐ表示されます。隣のタブには翻訳と3通りの言い換え。</p>
+          <ul>
+            <li>スペル、句読点、文法をあなたの言語でチェック</li>
+            <li>変更箇所をクリックすれば取り消し・やり直し</li>
+            <li>← → でタブ切り替え、↩ で選択範囲を置換、1–4 で候補を挿入</li>
+            <li>ローカルの Qwen モデルで処理。テキストは Mac の外に出ません</li>
+          </ul>
+          <span class="badge">オプション · オンにすると5.7 GBのモデルをダウンロード</span>
+        </div>
+        <div>
+          <div class="styles" id="styles">
+            <div class="st on" data-i="0"><span class="n">1</span><div><b>自然</b>
+              <span>もっと早く会っておけばよかったね。リリースのことで話したいことがたくさんあったから</span></div></div>
+            <div class="st" data-i="1"><span class="n">2</span><div><b>フォーマル</b>
+              <span>リリースに関してご相談すべき事項が多くございましたので、もう少し早くお打ち合わせの機会を設けるべきでした</span></div></div>
+            <div class="st" data-i="2"><span class="n">3</span><div><b>カジュアル</b>
+              <span>もっと早く会っとけばよかったわ〜、リリースの話めっちゃあったし</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Translate -->
+      <div class="f hero-f reveal">
+        <div>
+          <span class="rank">02</span>
+          <div class="keys"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>→</kbd></div>
+          <h3>使っている全言語へ翻訳</h3>
+          <p>翻訳タブには、キーボードに登録したすべての言語（元の言語を除く）での訳文が並びます。直訳ではなく、ネイティブが書くような自然な表現で。</p>
+          <ul>
+            <li>言語はキーボード設定から自動で。入力ソースを追加すれば言語も追加</li>
+            <li>“Translation languages” メニューでドイツ語、フランス語、スペイン語、中国語などを追加・削除</li>
+            <li>スラング、トーン、絵文字はそのまま、誤字は修正</li>
+            <li>オフライン・同じモデルで動作。計算するのは開いているタブだけ</li>
+          </ul>
+        </div>
+        <div class="shot">
+          <img src="../translate-en.jpg" alt="PuntoLite：選択したテキストをオフラインで翻訳" width="1075" height="734" loading="lazy">
+        </div>
+      </div>
+
+      <!-- 3. Layout -->
+      <div class="f reveal">
+        <span class="rank">03</span>
+        <div class="keys"><kbd>⌥</kbd></div>
+        <h3>入力ソースの誤入力を修正</h3>
+        <p>間違った入力ソースのまま打ってしまったら Option を押すだけ。何も選択していなければ、PuntoLite が崩れた単語だけを見つけて直します。もう一度押すと次の入力ソースへ変換。すべての言語に対応。</p>
+        <div class="demo"><span class="bad">ghbdtn? rfr ltkf&amp;</span><span class="arr">→</span><span class="good">привет, как дела?</span></div>
+      </div>
+
+      <!-- 4. Fn -->
+      <div class="f reveal">
+        <span class="rank">04</span>
+        <div class="keys"><kbd>fn</kbd><kbd>🌐</kbd></div>
+        <h3>瞬時に言語切り替え</h3>
+        <p>macOS は言語切り替えキーにあえて遅延を設けているため、最初の数文字が前の言語のまま入力されがちです。PuntoLite はこの遅延をなくします。どの言語でも。</p>
+        <div class="demo"><span class="good">アプリを閉じていても、1回押すだけで</span></div>
+      </div>
+
+      <!-- 5. Last word -->
+      <div class="f reveal">
+        <span class="rank">05</span>
+        <div class="keys"><kbd>⌥</kbd><kbd>␣</kbd></div>
+        <h3>直前の単語だけ変換</h3>
+        <p>Option + Space で、カーソル直前の単語だけを変換。ほかの部分はそのままです。</p>
+        <div class="demo"><span>ссылка на <span class="bad">ghjtrn</span></span><span class="arr">→</span><span class="good">проект</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="kicker reveal">比較</div>
+    <h2 class="reveal">3つのアプリを<br>小さな1つに</h2>
+    <div class="cmp reveal">
+      <table>
+        <tr><th></th><th class="us">PuntoLite</th><th>Punto Switcher</th><th>Grammarly</th></tr>
+        <tr><td>文法チェック &amp; 言い換え</td><td class="us y">✓</td><td class="n">—</td><td class="y">✓</td></tr>
+        <tr><td>オフライン翻訳</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
+        <tr><td>英語以外の言語もチェック</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
+        <tr><td>オフラインで動作</td><td class="us y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
+        <tr><td>入力ソースの誤入力修正</td><td class="us y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
+        <tr><td>瞬時に言語切り替え</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
+        <tr><td>最新の macOS に対応</td><td class="us y">✓</td><td class="n">—</td><td class="y">✓</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="kicker reveal">インストール</div>
+    <h2 class="reveal">2分で使い始められます</h2>
+    <div class="steps">
+      <div class="step reveal"><h4>ダウンロード</h4><p><a href="https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg"><u>PuntoLite.dmg</u></a> を開き、アプリを「アプリケーション」フォルダへドラッグします。</p></div>
+      <div class="step reveal"><h4>ブロックを解除</h4><p>このアプリは Apple の公証を受けていないため、「ターミナル」で下のコマンドを実行してください。</p></div>
+      <div class="step reveal"><h4>アクセスを許可</h4><p>⌥ と ⌃⌥ を使うには：プライバシーとセキュリティ → アクセシビリティ → PuntoLite。</p></div>
+      <div class="step reveal"><h4>AI Check をオン</h4><p>PuntoLite メニュー → “AI Check · Rephrase · Translate” にチェック。オプションです。</p></div>
+    </div>
+    <div class="code reveal"><code>xattr -dr com.apple.quarantine /Applications/PuntoLite.app</code><button id="copy">コピー</button></div>
+  </section>
+
+  <section id="faq">
+    <div class="kicker reveal">FAQ</div>
+    <h2 class="reveal">よくある質問</h2>
+    <div class="faq">
+      <details class="reveal"><summary>テキストは外部に送信されますか？</summary><p>いいえ。モデルは一度ダウンロードすれば Mac 上で動作します。PuntoLite がネットに接続するのは、アップデートとモデルのダウンロード時だけです。</p></details>
+      <details class="reveal"><summary>AI Check に必要なディスク容量とメモリは？</summary><p>モデルは5.7 GB。メモリは16 GBあれば快適で、Apple Silicon が最速です。機能をオフにするかアプリを削除すると、モデルも削除されます。</p></details>
+      <details class="reveal"><summary>どの言語に翻訳できますか？</summary><p>キーボードに登録した言語のうち、元の文章以外の言語へ翻訳します。PuntoLite メニュー → Translation languages で追加可能：英語、ロシア語、ウクライナ語、ドイツ語、フランス語、スペイン語、イタリア語、ポルトガル語、ポーランド語、トルコ語、中国語、日本語、韓国語、アラビア語。</p></details>
+      <details class="reveal"><summary>「“PuntoLite”は壊れています」と表示される</summary><p>「インストール」セクションのコマンドを実行してから、アプリをもう一度起動してください。</p></details>
+      <details class="reveal"><summary>Fn+矢印キーや Fn+F1–F12 は使えますか？</summary><p>“Instant language switch” がオンの間は使えません（Fn を切り替えに使うため）。メニューでチェックを外せば macOS の標準動作に戻ります。</p></details>
+      <details class="reveal"><summary>有料ですか？</summary><p>いいえ。無料のオープンソースで、アカウントもサブスクリプションも不要です。</p></details>
+    </div>
+  </section>
+
+  <div class="final reveal">
+    <img src="../icon.svg" alt="">
+    <h2>速く、誤字なく書こう</h2>
+    <p class="sub" style="margin:0 auto 28px">macOS 13以降に無料対応 · Apple Silicon &amp; Intel</p>
+    <a class="btn primary" href="https://github.com/donsamoylov/puntolite/releases/latest/download/PuntoLite.dmg">PuntoLite をダウンロード</a>
+  </div>
+</main>
+
+<footer class="wrap">
+  <a href="https://github.com/donsamoylov/puntolite">GitHub</a> ·
+  <a href="https://github.com/donsamoylov/puntolite/releases">リリース</a> ·
+  <a href="https://github.com/donsamoylov/puntolite/issues">問題を報告</a>
+  <p style="margin-top:14px;font-size:12px">PuntoLite は独立したオープンソースプロジェクトであり、Yandex および Grammarly Inc. とは一切関係ありません。Punto Switcher と Grammarly は各所有者の商標であり、比較のためにのみ記載しています。</p>
+</footer>
+
+<script>
+// выбранный вручную язык запоминается — корень больше не переадресует
+document.querySelectorAll('.lang .menu a').forEach(a => a.onclick = () => { try { localStorage.lang = a.dataset.l } catch (e) {} });
+document.addEventListener('click', e => { const d = document.querySelector('.lang'); if (!d.contains(e.target)) d.open = false; });
+
+// копирование команды
+document.getElementById('copy').onclick = e => {
+  navigator.clipboard.writeText(document.querySelector('.code code').textContent);
+  const b = e.currentTarget, old = b.innerHTML; b.textContent = '✓'; setTimeout(() => b.innerHTML = old, 1200);
+};
+
+// перефразы: подсветка по очереди, как в приложении (наведение выбирает)
+const sts = [...document.querySelectorAll('.st')]; let cur = 0, timer;
+const pick = i => { sts.forEach((s, k) => s.classList.toggle('on', k === i)); cur = i; };
+const auto = () => { clearInterval(timer); timer = setInterval(() => pick((cur + 1) % sts.length), 2200); };
+sts.forEach((s, i) => s.onmouseenter = () => { pick(i); clearInterval(timer); });
+document.getElementById('styles').onmouseleave = auto; auto();
+
+// появление при прокрутке
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold: .12});
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>

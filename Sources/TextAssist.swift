@@ -607,7 +607,7 @@ enum AssistTab: String, CaseIterable { case fix, translate, rephrase }
 
 /// Крестик «закрыть»: круглый, при наведении подсвечивается.
 final class CloseButton: NSView {
-    static let size: CGFloat = 22
+    static let size: CGFloat = 20
     var onClick: (() -> Void)?
     private var hover = false { didSet { needsDisplay = true } }
     private var tracking: NSTrackingArea?
@@ -655,10 +655,7 @@ final class CloseButton: NSView {
 
 final class TabBar: NSView {
     var onSelect: ((AssistTab) -> Void)?
-    var onClose: (() -> Void)? { didSet { closeBtn.onClick = onClose } }
-    private let closeBtn = CloseButton()
-    /// Справа от вкладок — крестик: окно закрывается только им, Esc или выбором.
-    private var railWidth: CGFloat { bounds.width - CloseButton.size - 6 }
+
     private let tabs: [(AssistTab, String)]
     private let selectedTab: AssistTab
     private var rects: [NSRect] = []
@@ -672,9 +669,6 @@ final class TabBar: NSView {
         translatesAutoresizingMaskIntoConstraints = false
         heightAnchor.constraint(equalToConstant: 26).isActive = true
         widthAnchor.constraint(equalToConstant: width).isActive = true
-        addSubview(closeBtn)
-        NSLayoutConstraint.activate([closeBtn.trailingAnchor.constraint(equalTo: trailingAnchor),
-                                     closeBtn.centerYAnchor.constraint(equalTo: centerYAnchor)])
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -683,7 +677,7 @@ final class TabBar: NSView {
     override func draw(_ dirtyRect: NSRect) {
         // фон-«рельс» и плашки вкладок по ширине текста
         NSColor.labelColor.withAlphaComponent(0.06).setFill()
-        let rail = NSRect(x: 0, y: 0, width: railWidth, height: bounds.height)
+        let rail = bounds
         let w = rail.width / CGFloat(max(tabs.count, 1))
         rects = tabs.indices.map { NSRect(x: CGFloat($0) * w, y: 0, width: w, height: bounds.height) }
         NSBezierPath(roundedRect: rail, xRadius: 8, yRadius: 8).fill()
@@ -791,6 +785,13 @@ final class AssistPopup: NSObject {
                                                name: NSView.boundsDidChangeNotification, object: sv.contentView)
         fx.addSubview(sv)
         scroll = sv
+        // Крестик — в правом верхнем углу окна, по центру строки первой подписи и
+        // по правому краю строк. Клик мимо окна его не закрывает.
+        let x = CloseButton()
+        x.onClick = { [weak self] in self?.close() }
+        fx.addSubview(x)
+        NSLayoutConstraint.activate([x.topAnchor.constraint(equalTo: sv.topAnchor, constant: 11),
+                                     x.trailingAnchor.constraint(equalTo: sv.trailingAnchor, constant: -14)])
         stackTopC = stack.topAnchor.constraint(equalTo: doc.topAnchor)
         stackBottomC = stack.bottomAnchor.constraint(equalTo: doc.bottomAnchor)
         stackTopC.isActive = true
@@ -832,20 +833,6 @@ final class AssistPopup: NSObject {
         return t
     }
 
-    /// Заголовок служебных окон (загрузка, ошибка) с крестиком справа.
-    private func headerRow() -> NSView {
-        let x = CloseButton()
-        x.onClick = { [weak self] in self?.close() }
-        let spacer = NSView()
-        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let row = NSStackView(views: [title(), spacer, x])
-        row.orientation = .horizontal
-        row.alignment = .centerY
-        row.translatesAutoresizingMaskIntoConstraints = false
-        row.widthAnchor.constraint(equalToConstant: width - 28).isActive = true
-        return row
-    }
-
     private func hint(_ s: String) -> NSTextField {
         let t = NSTextField(labelWithString: s)
         t.font = .systemFont(ofSize: 11)
@@ -884,7 +871,7 @@ final class AssistPopup: NSObject {
 
     private func setRows(_ views: [NSView], header: Bool = true) {
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let all = (header ? [headerRow()] : []) + views
+        let all = (header ? [title()] : []) + views
         for v in all { stack.addArrangedSubview(v) }
         // вокруг вкладок — тот же отступ, что по бокам: сверху, снизу, слева, справа
         if let i = all.firstIndex(where: { $0 is TabBar }) {
@@ -1392,7 +1379,6 @@ final class AssistPopup: NSObject {
                                 (.translate, L("Перевод", "Translate")),
                                 (.rephrase, L("Перефраз", "Rephrase"))], selected: tab, width: width - 28)
         bar.onSelect = { [weak self] t in self?.switchTab(to: t) }
-        bar.onClose = { [weak self] in self?.close() }
         switch tab {
         case .fix:
             choices = []

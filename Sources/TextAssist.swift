@@ -806,6 +806,9 @@ final class AssistPopup: NSObject {
         guard let p = panel, let content = p.contentView else { return }
         stackTopC?.isActive = !opensAbove
         stackBottomC?.isActive = opensAbove
+        // у края с вкладками — 12; у дальнего края — как от вкладок до пунктов и между пунктами (spacing)
+        let far = stack.spacing, near: CGFloat = 12
+        stack.edgeInsets = NSEdgeInsets(top: opensAbove ? far : near, left: 14, bottom: opensAbove ? near : far, right: 14)
         content.layoutSubtreeIfNeeded()
         let vis = visibleFrame
         let above = opensAbove

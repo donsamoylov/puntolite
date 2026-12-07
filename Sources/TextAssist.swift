@@ -74,19 +74,20 @@ final class TextAssist: NSObject {
             // Исправление и перефразы — независимо: что готово, то сразу и показываем.
             self.popup.begin(original: text, loading: LocalLLM.shared.ownServerRunning
                              ? L("Проверяю…", "Checking…") : L("Загружаю модель…", "Loading the model…"))
-            // Модель считает только выбранную вкладку; другую спросим, если на неё переключатся.
+            // Исправление — всегда. Из вкладок модель считает только выбранную;
+            // другую спросим, если на неё переключатся.
+            self.askFix(text) { r in
+                guard id == self.requestID, self.popup.isVisible else { return }
+                switch r {
+                case .success(let fixed): self.popup.setFixed(fixed)
+                case .failure(let e): self.popup.setFixFailed(e.localizedDescription)
+                }
+            }
             var requested = Set<AssistTab>()
             let request = { (tab: AssistTab) in
                 guard id == self.requestID, requested.insert(tab).inserted else { return }
                 switch tab {
                 case .rephrase:
-                    self.askFix(text) { r in
-                        guard id == self.requestID, self.popup.isVisible else { return }
-                        switch r {
-                        case .success(let fixed): self.popup.setFixed(fixed)
-                        case .failure(let e): self.popup.setFixFailed(e.localizedDescription)
-                        }
-                    }
                     self.askRephrase(text) { r in
                         guard id == self.requestID, self.popup.isVisible else { return }
                         self.popup.setVariants((try? r.get()) ?? [])
@@ -1243,7 +1244,7 @@ final class AssistPopup: NSObject {
         var reph: [NSView] = []
         var rephItems: [(row: ChoiceRow, value: () -> String?)] = []
         var rephKeys: [String] = []
-        let bar = TabBar(tabs: [(.rephrase, L("Корректировка", "Correction")),
+        let bar = TabBar(tabs: [(.rephrase, L("Перефраз", "Rephrase")),
                                 (.translate, L("Перевод", "Translate"))], selected: tab)
         bar.onSelect = { [weak self] t in self?.switchTab(to: t) }
         let header: (Int, String) -> NSMutableAttributedString = { i, label in
@@ -1297,16 +1298,16 @@ final class AssistPopup: NSObject {
                 reph.append(pulsing(hint(L("Перевожу…", "Translating…"))))
             }
         }
-        // Вкладки — у самого текста (не двигаются), содержимое растёт в дальнюю сторону.
-        // «Корректировка» — исправление и перефразы, «Перевод» — только перевод.
-        if tab == .translate { fix = []; fixItems = [] }
+        // Исправление — всегда, у самого текста; под ним вкладки «Перефраз / Перевод»,
+        // их содержимое растёт в дальнюю сторону.
+        reph = opensAbove ? reph + [bar] : [bar] + reph
         let fixKeys = fixItems.map { _ in "fix" }
         let rows: [NSView]
         if opensAbove {                                         // окно над текстом: ближний край — нижний
-            rows = reph + fix + [bar]
+            rows = reph + fix
             items = rephItems + fixItems; itemKeys = rephKeys + fixKeys
         } else {
-            rows = [bar] + fix + reph
+            rows = fix + reph
             items = fixItems + rephItems; itemKeys = fixKeys + rephKeys
         }
         setRows(rows, header: false)

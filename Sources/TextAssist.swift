@@ -1378,16 +1378,16 @@ final class AssistPopup: NSObject {
         // Вкладки — у самого текста (не двигаются), содержимое выбранной растёт в дальнюю сторону.
         if tab != .fix { fix = []; fixItems = [] }
         let fixKeys = fixItems.map { _ in "fix" }
-        // Порядок от вкладок: результат (исправление / переводы / перефразы), в самом конце — ваш текст.
+        // Ваш текст — у выделения, за ним вкладки, за вкладками — результат (исправление / переводы / перефразы).
         var srcLabel = L("Ваш текст", "Your text")
         if tab == .translate { srcLabel += " · " + Languages.detect(origText).displayName }
         let src: [NSView] = { if case .failed = fixState, tab == .fix { return [] }; return [title(srcLabel), original(srcText)] }()
         let rows: [NSView]
         if opensAbove {                                         // окно над текстом: ближний край — нижний
-            rows = src + reph + fix + [bar]
+            rows = reph + fix + [bar] + src
             items = rephItems + fixItems; itemKeys = rephKeys + fixKeys
         } else {
-            rows = [bar] + fix + reph + src
+            rows = src + [bar] + fix + reph
             items = fixItems + rephItems; itemKeys = fixKeys + rephKeys
         }
         setRows(rows, header: false)

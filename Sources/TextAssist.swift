@@ -74,19 +74,19 @@ final class TextAssist: NSObject {
             // Исправление и перефразы — независимо: что готово, то сразу и показываем.
             self.popup.begin(original: text, loading: LocalLLM.shared.ownServerRunning
                              ? L("Проверяю…", "Checking…") : L("Загружаю модель…", "Loading the model…"))
-            // Исправление — всегда. Из вкладок модель считает только выбранную;
-            // другую спросим, если на неё переключатся.
-            self.askFix(text) { r in
-                guard id == self.requestID, self.popup.isVisible else { return }
-                switch r {
-                case .success(let fixed): self.popup.setFixed(fixed)
-                case .failure(let e): self.popup.setFixFailed(e.localizedDescription)
-                }
-            }
+            // Модель считает только выбранную вкладку; другую спросим, если на неё переключатся.
             var requested = Set<AssistTab>()
             let request = { (tab: AssistTab) in
                 guard id == self.requestID, requested.insert(tab).inserted else { return }
                 switch tab {
+                case .fix:
+                    self.askFix(text) { r in
+                        guard id == self.requestID, self.popup.isVisible else { return }
+                        switch r {
+                        case .success(let fixed): self.popup.setFixed(fixed)
+                        case .failure(let e): self.popup.setFixFailed(e.localizedDescription)
+                        }
+                    }
                 case .rephrase:
                     self.askRephrase(text) { r in
                         guard id == self.requestID, self.popup.isVisible else { return }
@@ -437,7 +437,9 @@ final class TextAssist: NSObject {
             popup.move(code == 125 ? 1 : -1); return true
         }
         if (code == 123 || code == 124) && mods.isEmpty {                     // ← / → — вкладки
-            popup.switchTab(to: code == 123 ? .rephrase : .translate); return true
+            let all = AssistTab.allCases
+            let i = all.firstIndex(of: popup.tab) ?? 0
+            popup.switchTab(to: all[(i + (code == 123 ? all.count - 1 : 1)) % all.count]); return true
         }
         if code == 48 {                                                       // Tab / ⇧Tab — следующий / предыдущий
             popup.move(flags.contains(.maskShift) ? -1 : 1); return true
@@ -583,7 +585,7 @@ final class ChoiceRow: NSView {
 }
 
 /// Вкладки «Перефразировать | Перевод»: выбранная — сплошной акцентной плашкой.
-enum AssistTab: String { case rephrase, translate }
+enum AssistTab: String, CaseIterable { case fix, rephrase, translate }
 
 final class TabBar: NSView {
     var onSelect: ((AssistTab) -> Void)?
@@ -1082,7 +1084,7 @@ final class AssistPopup: NSObject {
     private var shownTranslations = 0
     /// Выбранная вкладка запоминается между запусками; модель работает только для неё.
     var tab: AssistTab {
-        get { AssistTab(rawValue: UserDefaults.standard.string(forKey: "assistTab") ?? "") ?? .rephrase }
+        get { AssistTab(rawValue: UserDefaults.standard.string(forKey: "assistTab") ?? "") ?? .fix }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "assistTab") }
     }
     var onTabChange: ((AssistTab) -> Void)?
@@ -1202,7 +1204,7 @@ final class AssistPopup: NSObject {
         items = []; itemKeys = []
         // Исправление — всегда ближе к выделенному тексту; перефразы и подсказка — с дальней
         // стороны: окно над текстом растёт вверх, под текстом — вниз, исправление не сдвигается.
-        var fix: [NSView] = [title(L("Исправление", "Correction"))]
+        var fix: [NSView] = []                                  // заголовок не нужен — он на вкладке
         var fixItems: [(row: ChoiceRow, value: () -> String?)] = []
         let plain: (String) -> NSAttributedString = { t in
             NSAttributedString(string: t.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -1244,7 +1246,8 @@ final class AssistPopup: NSObject {
         var reph: [NSView] = []
         var rephItems: [(row: ChoiceRow, value: () -> String?)] = []
         var rephKeys: [String] = []
-        let bar = TabBar(tabs: [(.rephrase, L("Перефраз", "Rephrase")),
+        let bar = TabBar(tabs: [(.fix, L("Исправление", "Correction")),
+                                (.rephrase, L("Перефраз", "Rephrase")),
                                 (.translate, L("Перевод", "Translate"))], selected: tab)
         bar.onSelect = { [weak self] t in self?.switchTab(to: t) }
         let header: (Int, String) -> NSMutableAttributedString = { i, label in
@@ -1253,6 +1256,8 @@ final class AssistPopup: NSObject {
         }
         let bodyAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor.labelColor]
         switch tab {
+        case .fix:
+            choices = []
         case .rephrase:
             if let variants = variants {
                 choices = variants.prefix(shownVariants).map { $0.text }
@@ -1298,16 +1303,15 @@ final class AssistPopup: NSObject {
                 reph.append(pulsing(hint(L("Перевожу…", "Translating…"))))
             }
         }
-        // Исправление — всегда, у самого текста; под ним вкладки «Перефраз / Перевод»,
-        // их содержимое растёт в дальнюю сторону.
-        reph = opensAbove ? reph + [bar] : [bar] + reph
+        // Вкладки — у самого текста (не двигаются), содержимое выбранной растёт в дальнюю сторону.
+        if tab != .fix { fix = []; fixItems = [] }
         let fixKeys = fixItems.map { _ in "fix" }
         let rows: [NSView]
         if opensAbove {                                         // окно над текстом: ближний край — нижний
-            rows = reph + fix
+            rows = reph + fix + [bar]
             items = rephItems + fixItems; itemKeys = rephKeys + fixKeys
         } else {
-            rows = fix + reph
+            rows = [bar] + fix + reph
             items = fixItems + rephItems; itemKeys = fixKeys + rephKeys
         }
         setRows(rows, header: false)

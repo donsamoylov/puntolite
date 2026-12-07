@@ -410,7 +410,7 @@ final class App: NSObject, NSApplicationDelegate {
         } else {
             assistSub = L("⌃⌥ — выделенный текст", "⌃⌥ on selected text")
         }
-        setTitle(assistItem, "AI Check / Rephrase",
+        setTitle(assistItem, L("AI Check · перефраз · перевод", "AI Check · Rephrase · Translate"),
                  llm.downloading ? assistSub : assistSub + L(" · модель ", " · model ") + modelSizeText())
         updateTitle()
     }

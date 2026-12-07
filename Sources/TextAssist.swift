@@ -721,6 +721,9 @@ final class AssistPopup: NSObject {
                                                name: NSView.boundsDidChangeNotification, object: sv.contentView)
         fx.addSubview(sv)
         scroll = sv
+        stackTopC = stack.topAnchor.constraint(equalTo: doc.topAnchor)
+        stackBottomC = stack.bottomAnchor.constraint(equalTo: doc.bottomAnchor)
+        stackTopC.isActive = true
         topC = sv.topAnchor.constraint(equalTo: fx.topAnchor)
         bottomC = sv.bottomAnchor.constraint(equalTo: fx.bottomAnchor)
         NSLayoutConstraint.activate([
@@ -733,8 +736,11 @@ final class AssistPopup: NSObject {
             doc.widthAnchor.constraint(equalToConstant: width),
             stack.leadingAnchor.constraint(equalTo: doc.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: doc.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: doc.topAnchor),
-            stack.bottomAnchor.constraint(equalTo: doc.bottomAnchor),
+            // Содержимое прижато к краю у текста: окно над текстом — к нижнему, под ним — к верхнему.
+            // Документ не ниже окна — пока окно плавно сжимается, ничего не уезжает от края.
+            doc.heightAnchor.constraint(greaterThanOrEqualTo: sv.contentView.heightAnchor),
+            stack.topAnchor.constraint(greaterThanOrEqualTo: doc.topAnchor),
+            stack.bottomAnchor.constraint(lessThanOrEqualTo: doc.bottomAnchor),
             stack.widthAnchor.constraint(equalToConstant: width),
         ])
         return p
@@ -800,6 +806,8 @@ final class AssistPopup: NSObject {
 
     private func layoutAndShow() {
         guard let p = panel, let content = p.contentView else { return }
+        stackTopC?.isActive = !opensAbove
+        stackBottomC?.isActive = opensAbove
         content.layoutSubtreeIfNeeded()
         let vis = visibleFrame
         let above = opensAbove
@@ -859,6 +867,8 @@ final class AssistPopup: NSObject {
 
     private var scroll: NSScrollView?
     private var topC: NSLayoutConstraint!
+    private var stackTopC: NSLayoutConstraint!
+    private var stackBottomC: NSLayoutConstraint!
     private var bottomC: NSLayoutConstraint!
     private weak var bubble: NSVisualEffectView?
     private var bubbleBorder: CAShapeLayer?

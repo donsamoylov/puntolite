@@ -70,7 +70,7 @@
   "copy": "Kopyala",
   "faq_h2": "Sorular",
   "faq1_q": "Metnim bir yere gönderiliyor mu?",
-  "faq1_a": "Hayır. Model bir kez indirilir ve Mac'inizde çalışır. PuntoLite yalnızca güncellemeler ve modelin kendisi için internete bağlanır.",
+  "faq1_a": "Hayır. Model bir kez indirilir ve Mac'inizde çalışır. PuntoLite yalnızca güncellemeler ve modelin kendisi için internete bağlanır. Günde bir kez anonim kullanım istatistikleri de gönderir — sürüm, macOS, diller ve açık özellikler; metniniz asla. Menüden kapatabilirsiniz: “Anonymous usage stats”.",
   "faq2_q": "AI Check ne kadar disk alanı ve bellek gerektirir?",
   "faq2_a": "Model 5,7 GB yer kaplar; 16 GB RAM rahat çalışma sağlar, en hızlısı Apple Silicon'dır. Özelliği kapatın ya da uygulamayı silin, model de kaldırılır.",
   "faq3_q": "Hangi dillere çeviri yapar?",

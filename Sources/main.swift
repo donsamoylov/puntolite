@@ -470,6 +470,11 @@ final class App: NSObject, NSApplicationDelegate {
 
     @objc func fixAccess() { requestAccessAndStart(userInitiated: true) }
 
+    @objc func toggleStats(_ sender: NSMenuItem) {
+        Telemetry.shared.enabled.toggle()
+        sender.state = Telemetry.shared.enabled ? .on : .off
+    }
+
     @objc func toggleLogin() {
         do {
             if SMAppService.mainApp.status == .enabled {
@@ -501,6 +506,11 @@ final class App: NSObject, NSApplicationDelegate {
             }
         }
         Updater.shared.start()
+        Telemetry.shared.flags = { [weak self] in
+            guard let self else { return [] }
+            return ["ai-\(self.assistEnabled ? "on" : "off")", "fn-\(self.fnFixEnabled ? "on" : "off")"]
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { Telemetry.shared.start() }
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let url = Bundle.main.url(forResource: "MenuIcon", withExtension: "pdf"),
@@ -561,6 +571,12 @@ final class App: NSObject, NSApplicationDelegate {
         }
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(loginItem)
+        let stats = NSMenuItem(title: L("Анонимная статистика", "Anonymous usage stats"), action: #selector(toggleStats(_:)), keyEquivalent: "")
+        stats.target = self
+        stats.state = Telemetry.shared.enabled ? .on : .off
+        stats.toolTip = L("Раз в день: версия, macOS, языки и включённые функции. Без текста и без идентификаторов.",
+                          "Once a day: version, macOS, languages and which features are on. No text, no identifiers.")
+        menu.addItem(stats)
 
         menu.addItem(.separator())
         let upd = NSMenuItem(title: "", action: #selector(checkUpdates), keyEquivalent: "")

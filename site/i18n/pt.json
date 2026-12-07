@@ -70,7 +70,7 @@
   "copy": "Copiar",
   "faq_h2": "Perguntas",
   "faq1_q": "Meu texto é enviado para algum lugar?",
-  "faq1_a": "Não. O modelo é baixado uma única vez e roda no seu Mac. O PuntoLite só acessa a internet para buscar atualizações e baixar o modelo.",
+  "faq1_a": "Não. O modelo é baixado uma única vez e roda no seu Mac. O PuntoLite só acessa a internet para buscar atualizações e baixar o modelo. Uma vez por dia também envia estatísticas anônimas de uso — versão, macOS, idiomas e recursos ativados, nunca o seu texto. Dá para desativar no menu: “Anonymous usage stats”.",
   "faq2_q": "Quanto espaço e memória o AI Check precisa?",
   "faq2_a": "O modelo ocupa 5,7 GB; com 16 GB de RAM roda com folga, e no Apple Silicon é mais rápido. Desative o recurso ou apague o app e o modelo é removido.",
   "faq3_q": "Para quais idiomas ele traduz?",

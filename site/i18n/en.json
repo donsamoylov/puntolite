@@ -70,7 +70,7 @@
   "copy": "Copy",
   "faq_h2": "Questions",
   "faq1_q": "Does my text go anywhere?",
-  "faq1_a": "No. The model is downloaded once and runs on your Mac. PuntoLite only goes online for updates and the model itself.",
+  "faq1_a": "No. The model is downloaded once and runs on your Mac. PuntoLite only goes online for updates and the model itself. Once a day it also sends anonymous usage stats — version, macOS, languages, which features are on; never your text. You can turn this off in the menu: “Anonymous usage stats”.",
   "faq2_q": "How much disk and memory does AI Check need?",
   "faq2_a": "The model takes 5.7 GB; 16 GB of RAM is comfortable, Apple Silicon is fastest. Turn it off or delete the app and the model is removed.",
   "faq3_q": "Which languages does it translate into?",

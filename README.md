@@ -68,6 +68,8 @@ PuntoLite is a tiny free menu bar app for macOS:
 
 **"PuntoLite is damaged and can't be opened"?** Run the `xattr` command from step 2 and launch it again.
 
+**Privacy.** Your text never leaves your Mac. Once a day PuntoLite sends anonymous usage stats (version, macOS, languages, which features are on; no text, no identifiers) — turn off in the menu: **Anonymous usage stats**.
+
 **Want the Fn key back?** PuntoLite menu → uncheck **Instant language switch**.
 
 <sub>offline grammarly alternative mac, local grammar checker, ai rephrase tool mac, offline translator mac, russian english translation offline, paraphrasing tool offline, rewrite text formal casual, spell check mac offline, local llm mac app, qwen grammar, mac keyboard language switch delay, macos input source switch lag, globe key language switch slow, fn key change language mac, keyboard layout switcher macos, punto switcher mac alternative</sub>
@@ -137,7 +139,7 @@ PuntoLite живёт в строке меню (значок с двумя обл
 
 ### Вопросы
 
-**Это правда офлайн? Мой текст куда-то отправляется?** Нет. Модель скачивается один раз и работает на вашем Mac. В интернет PuntoLite ходит только за обновлениями и за самой моделью.
+**Это правда офлайн? Мой текст куда-то отправляется?** Нет. Модель скачивается один раз и работает на вашем Mac. В интернет PuntoLite ходит только за обновлениями и за самой моделью. Ещё раз в день отправляется анонимная статистика (версия, macOS, языки и какие функции включены, без текста и идентификаторов) — отключается в меню «Анонимная статистика».
 
 **Сколько места и памяти нужно для AI Check?** Модель — 5,7 ГБ на диске; комфортно на Mac с 16 ГБ памяти. Модель лежит в `~/Library/Application Support/LocalLLM` — её могут использовать и другие приложения.
 

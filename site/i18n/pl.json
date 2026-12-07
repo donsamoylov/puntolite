@@ -70,7 +70,7 @@
   "copy": "Kopiuj",
   "faq_h2": "Pytania",
   "faq1_q": "Czy mój tekst gdzieś trafia?",
-  "faq1_a": "Nie. Model pobiera się raz i działa na Twoim Macu. PuntoLite łączy się z siecią tylko po aktualizacje i sam model.",
+  "faq1_a": "Nie. Model pobiera się raz i działa na Twoim Macu. PuntoLite łączy się z siecią tylko po aktualizacje i sam model. Raz dziennie wysyła też anonimowe statystyki użycia — wersję, macOS, języki i włączone funkcje, nigdy Twojego tekstu. Można to wyłączyć w menu: „Anonymous usage stats”.",
   "faq2_q": "Ile miejsca i pamięci potrzebuje AI Check?",
   "faq2_a": "Model zajmuje 5,7 GB; komfortowo jest przy 16 GB RAM, najszybciej na Apple Silicon. Wyłącz funkcję lub usuń aplikację, a model zostanie usunięty.",
   "faq3_q": "Na jakie języki tłumaczy?",

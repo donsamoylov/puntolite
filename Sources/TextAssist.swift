@@ -906,19 +906,13 @@ final class AssistPopup: NSObject {
         content.layoutSubtreeIfNeeded()
         let vis = visibleFrame
         let above = opensAbove
-        let tail = Self.tail
-        let room = above ? vis.maxY - anchor.maxY - 14 - tail : anchor.minY - vis.minY - 14 - tail
-        let h = max(60, min(stack.fittingSize.height, 520, room))
-        let total = h + tail
+        let gap = Self.gap
+        let room = above ? vis.maxY - anchor.maxY - 14 - gap : anchor.minY - vis.minY - 14 - gap
+        let total = max(60, min(stack.fittingSize.height, 520, room))
         var x = anchor.midX > vis.midX ? anchor.maxX - width + 20 : anchor.minX - 20
-        var y = above ? anchor.maxY + 2 : anchor.minY - total - 2
+        var y = above ? anchor.maxY + gap : anchor.minY - total - gap
         x = max(vis.minX + 8, min(x, vis.maxX - width - 8))
         y = max(vis.minY + 8, min(y, vis.maxY - total - 8))
-        // хвостик смотрит на начало выделения (или на его середину, если оно короткое)
-        let target = anchor.minX + min(anchor.width / 2, 24)
-        let tipX = max(Self.radius + Self.tailW, min(target - x, width - Self.radius - Self.tailW))
-        topC?.constant = above ? 0 : tail
-        bottomC?.constant = above ? -tail : 0
         let final = NSRect(x: x, y: y, width: width, height: total)
 
         // Высота меняется плавно; край у выделения стоит на месте, прокрутка — у ближнего края.
@@ -928,7 +922,7 @@ final class AssistPopup: NSObject {
             CATransaction.begin(); CATransaction.setDisableActions(true)
             p.setFrame(NSRect(x: final.minX, y: fy, width: self.width, height: hh), display: false)
             content.layoutSubtreeIfNeeded()
-            self.shapeBubble(size: NSSize(width: self.width, height: hh), tailDown: above, tipX: tipX)
+            self.shapeBubble(size: NSSize(width: self.width, height: hh))
             self.scrollToNearEdge()
             self.updateFade()
             CATransaction.commit()
@@ -968,77 +962,29 @@ final class AssistPopup: NSObject {
     private weak var bubble: NSVisualEffectView?
     private var bubbleBorder: CAShapeLayer?
     static let sidePad: CGFloat = 14
-    static let tail: CGFloat = 9, tailW: CGFloat = 8, radius: CGFloat = 12
-    static let tipR: CGFloat = 1.6      // скругление кончика хвостика; до края окна — 1 pt запаса
+    static let radius: CGFloat = 12
+    static let gap: CGFloat = 6          // от выделенного текста до окна
 
-    /// Форма «облачка из комикса»: скруглённый прямоугольник с хвостиком к тексту.
-    /// Рисует форму облачка чёрным (для маски).
-    static func drawBubble(size: NSSize, tailDown: Bool, tipX: CGFloat) {
-        let r = radius
-        let body = tailDown ? NSRect(x: 0, y: tail, width: size.width, height: size.height - tail)
-                            : NSRect(x: 0, y: 0, width: size.width, height: size.height - tail)
-        let p = NSBezierPath(roundedRect: body, xRadius: r, yRadius: r)
-        let tip = NSBezierPath()
-        let base = tailDown ? tail + 0.5 : size.height - tail - 0.5
-        let end = tailDown ? 1 : size.height - 1
-        let k = tipR / tail                                     // доля пути, срезанная скруглением
-        tip.move(to: NSPoint(x: tipX - tailW, y: base))
-        tip.line(to: NSPoint(x: tipX - tailW * k, y: end + (base - end) * k))
-        tip.curve(to: NSPoint(x: tipX + tailW * k, y: end + (base - end) * k),
-                  controlPoint1: NSPoint(x: tipX, y: end), controlPoint2: NSPoint(x: tipX, y: end))
-        tip.line(to: NSPoint(x: tipX + tailW, y: base))
-        tip.close()
-        // заливаем тело и хвостик по отдельности: в одном пути они идут в разные стороны,
-        // и полоска, где они перекрываются, становилась дыркой — хвостик выглядел отрезанным
-        NSColor.black.setFill()
-        p.fill()
-        tip.fill()
-    }
-
-    private func shapeBubble(size: NSSize, tailDown: Bool, tipX: CGFloat) {
+    /// Форма окна: скруглённый прямоугольник. Маска — растягиваемая по вертикали
+    /// заготовка: при ресайзе её не перерисовываем (иначе окно моргает).
+    private func shapeBubble(size: NSSize) {
         guard let fx = bubble else { return }
-        // Маска — растягиваемая по вертикали заготовка: при ресайзе её не перерисовываем
-        // (иначе окно моргает), меняется только средняя полоса.
-        let key = "\(tailDown)|\(tipX)|\(size.width)"
+        let key = "\(size.width)"
         if key != maskKey {
             maskKey = key
-            let cap = Self.tail + Self.radius + 1
+            let cap = Self.radius + 1
             let tsize = NSSize(width: size.width, height: cap * 2 + 2)
-            let img = NSImage(size: tsize, flipped: false) { _ in
-                Self.drawBubble(size: tsize, tailDown: tailDown, tipX: tipX)
+            let img = NSImage(size: tsize, flipped: false) { r in
+                NSColor.black.setFill()
+                NSBezierPath(roundedRect: r, xRadius: Self.radius, yRadius: Self.radius).fill()
                 return true
             }
             img.capInsets = NSEdgeInsets(top: cap, left: 0, bottom: cap, right: 0)
             img.resizingMode = .stretch
             fx.maskImage = img
         }
-        // контур: тело + хвостик одним путём
-        let path = CGMutablePath()
-        let r = Self.radius, t = Self.tail, w = Self.tailW
-        let minY = tailDown ? t : 0, maxY = tailDown ? size.height : size.height - t
-        let inset: CGFloat = 0.5
-        let L = inset, R = size.width - inset, B = minY + inset, T = maxY - inset
-        path.move(to: CGPoint(x: L + r, y: B))
-        let k = Self.tipR / t
-        if tailDown {
-            let e: CGFloat = 1 + inset
-            path.addLine(to: CGPoint(x: tipX - w, y: B))
-            path.addLine(to: CGPoint(x: tipX - w * k, y: e + (B - e) * k))
-            path.addQuadCurve(to: CGPoint(x: tipX + w * k, y: e + (B - e) * k), control: CGPoint(x: tipX, y: e))
-            path.addLine(to: CGPoint(x: tipX + w, y: B))
-        }
-        path.addArc(tangent1End: CGPoint(x: R, y: B), tangent2End: CGPoint(x: R, y: T), radius: r)
-        path.addArc(tangent1End: CGPoint(x: R, y: T), tangent2End: CGPoint(x: L, y: T), radius: r)
-        if !tailDown {
-            let e = size.height - 1 - inset
-            path.addLine(to: CGPoint(x: tipX + w, y: T))
-            path.addLine(to: CGPoint(x: tipX + w * k, y: e + (T - e) * k))
-            path.addQuadCurve(to: CGPoint(x: tipX - w * k, y: e + (T - e) * k), control: CGPoint(x: tipX, y: e))
-            path.addLine(to: CGPoint(x: tipX - w, y: T))
-        }
-        path.addArc(tangent1End: CGPoint(x: L, y: T), tangent2End: CGPoint(x: L, y: B), radius: r)
-        path.addArc(tangent1End: CGPoint(x: L, y: B), tangent2End: CGPoint(x: R, y: B), radius: r)
-        path.closeSubpath()
+        let path = CGPath(roundedRect: CGRect(origin: .zero, size: size).insetBy(dx: 0.5, dy: 0.5),
+                          cornerWidth: Self.radius, cornerHeight: Self.radius, transform: nil)
         CATransaction.begin(); CATransaction.setDisableActions(true)
         bubbleBorder?.frame = CGRect(origin: .zero, size: size)
         bubbleBorder?.path = path

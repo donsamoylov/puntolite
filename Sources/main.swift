@@ -89,8 +89,9 @@ func findLayouts() -> (KbLayout, KbLayout)? {
         guard let lp = TISGetInputSourceProperty(src, kTISPropertyInputSourceLanguages) else { continue }
         let langs = Unmanaged<CFArray>.fromOpaque(lp).takeUnretainedValue() as? [String] ?? []
         guard let first = langs.first else { continue }
-        if first.hasPrefix("en"), en == nil { en = KbLayout(source: src, lang: "en") }
-        if first.hasPrefix("ru"), ru == nil { ru = KbLayout(source: src, lang: "ru") }
+        let (lat, cyr) = (Languages.pair[0].code, Languages.pair[1].code)   // общий список языков — Languages.swift
+        if first.hasPrefix(lat), en == nil { en = KbLayout(source: src, lang: lat) }
+        if first.hasPrefix(cyr), ru == nil { ru = KbLayout(source: src, lang: cyr) }
     }
     if let en = en, let ru = ru { return (en, ru) }
     return nil
@@ -103,7 +104,7 @@ final class Speller {
 
     init() {
         let avail = NSSpellChecker.shared.availableLanguages
-        for l in ["en", "ru"] {
+        for l in Languages.pair.map({ $0.code }) {
             codes[l] = avail.first(where: { $0 == l }) ?? avail.first(where: { $0.hasPrefix(l) }) ?? l
         }
     }

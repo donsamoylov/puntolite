@@ -592,7 +592,7 @@ final class ChoiceRow: NSView {
 final class TintView: NSView {
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
-        layer?.backgroundColor = NSColor.windowBackgroundColor.withAlphaComponent(0.9).cgColor
+        layer?.backgroundColor = NSColor.windowBackgroundColor.withAlphaComponent(0.7).cgColor
     }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
@@ -854,9 +854,9 @@ final class AssistPopup: NSObject {
         guard let p = panel, let content = p.contentView else { return }
         stackTopC?.isActive = !opensAbove
         stackBottomC?.isActive = opensAbove
-        // у края с вкладками — как по бокам; у дальнего края — как от вкладок до пунктов и между пунктами (spacing)
-        let far = stack.spacing, near = Self.sidePad
-        stack.edgeInsets = NSEdgeInsets(top: opensAbove ? far : near, left: near, bottom: opensAbove ? near : far, right: near)
+        // со всех сторон одинаково, как по бокам
+        let pad = Self.sidePad
+        stack.edgeInsets = NSEdgeInsets(top: pad, left: pad, bottom: pad, right: pad)
         content.layoutSubtreeIfNeeded()
         let vis = visibleFrame
         let above = opensAbove

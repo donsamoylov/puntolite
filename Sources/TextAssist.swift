@@ -492,7 +492,7 @@ final class CopyButton: NSView {
     init() {
         super.init(frame: .zero)
         icon.image = Self.copyImg
-        icon.contentTintColor = .secondaryLabelColor
+        icon.contentTintColor = .popupSecondary
         icon.symbolConfiguration = .init(pointSize: 12, weight: .medium)
         icon.translatesAutoresizingMaskIntoConstraints = false
         addSubview(icon)
@@ -503,7 +503,7 @@ final class CopyButton: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     var accent = false { didSet { if icon.image == Self.copyImg { icon.contentTintColor = tint } } }
-    private var tint: NSColor { accent ? .controlAccentColor : .secondaryLabelColor }
+    private var tint: NSColor { accent ? .labelColor : .popupSecondary }
 
     func flashDone() {
         icon.image = Self.doneImg

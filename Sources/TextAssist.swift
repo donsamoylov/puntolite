@@ -433,7 +433,7 @@ final class TextAssist: NSObject {
 
     /// true — событие наше, дальше не пропускать.
     func handleKey(code: UInt16, flags: CGEventFlags) -> Bool {
-        guard popup.isVisible else { return false }
+        guard popup.isVisible, popup.focused else { return false }   // окно не в фокусе — клавиши не наши
         let mods = flags.intersection([.maskCommand, .maskControl, .maskAlternate])
         if code == 53 { popup.close(); return true }                          // Esc
         if code == 125 || code == 126 {                                       // ↓ / ↑ — выбор пункта
@@ -475,8 +475,48 @@ final class FlippedView: NSView {
 }
 
 final class AssistPanel: NSPanel {
+    // Ключевым окно не становится: клавиши остаются у приложения с текстом, а мы
+    // ловим их перехватом клавиатуры — пока у всплывашки «фокус» (см. AssistPopup.focused).
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+
+    var onMouseDown: (() -> Void)?
+    var onUserMove: (() -> Void)?
+    private var dragStart: NSPoint?
+    private var frameStart = NSPoint.zero
+
+    /// Окно таскается за любое место, кроме кнопок, вкладок и строк-вариантов.
+    override func sendEvent(_ e: NSEvent) {
+        switch e.type {
+        case .leftMouseDown:
+            onMouseDown?()
+            if Self.isInteractive(contentView?.hitTest(e.locationInWindow)) {
+                dragStart = nil
+            } else {
+                dragStart = NSEvent.mouseLocation; frameStart = frame.origin
+            }
+        case .leftMouseDragged:
+            if let s = dragStart {
+                let m = NSEvent.mouseLocation
+                setFrameOrigin(NSPoint(x: frameStart.x + m.x - s.x, y: frameStart.y + m.y - s.y))
+                onUserMove?()
+                return
+            }
+        case .leftMouseUp:
+            dragStart = nil
+        default: break
+        }
+        super.sendEvent(e)
+    }
+
+    private static func isInteractive(_ v: NSView?) -> Bool {
+        var v = v
+        while let x = v {
+            if x is ChoiceRow || x is TabBar || x is CloseButton || x is CopyButton || x is NSScroller { return true }
+            v = x.superview
+        }
+        return false
+    }
 }
 
 /// Строка-вариант, по которой можно кликнуть.
@@ -817,13 +857,32 @@ final class AssistPopup: NSObject {
         return p
     }
 
+    /// Клик мимо окна снимает с него «фокус»: клавиши снова идут в другие приложения
+    /// и окно не закрывают. Клик по окну — фокус обратно (Esc, стрелки, ↩ работают).
+    private(set) var focused = true
+    /// Окно передвинули мышью — дальше оно стоит там, где его оставили.
+    private var userMoved = false
+    private var clickMonitor: Any?
+
     func show(near rect: NSRect) {
+        focused = true
+        userMoved = false
+        if clickMonitor == nil {
+            clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+                self?.focused = false
+            }
+        }
         primaryAction = nil
         segs = []; accepted = []; hunkView = nil
         items = []; selectedIndex = 0
         anchor = rect
         choices = []
-        if panel == nil { panel = makePanel() }
+        if panel == nil {
+            let p = makePanel()
+            p.onMouseDown = { [weak self] in self?.focused = true }
+            p.onUserMove = { [weak self] in self?.userMoved = true }
+            panel = p
+        }
     }
 
     private func title(_ s: String = "AI Check / Rephrase") -> NSTextField {
@@ -918,9 +977,11 @@ final class AssistPopup: NSObject {
         // Высота меняется плавно; край у выделения стоит на месте, прокрутка — у ближнего края.
         let apply: (CGFloat) -> Void = { [weak self] hh in
             guard let self = self else { return }
-            let fy = above ? final.minY : final.maxY - hh
+            // передвинутое окно растёт от того края, где его оставили
+            let ref = self.userMoved ? p.frame : final
+            let fy = above ? ref.minY : ref.maxY - hh
             CATransaction.begin(); CATransaction.setDisableActions(true)
-            p.setFrame(NSRect(x: final.minX, y: fy, width: self.width, height: hh), display: false)
+            p.setFrame(NSRect(x: ref.minX, y: fy, width: self.width, height: hh), display: false)
             content.layoutSubtreeIfNeeded()
             self.shapeBubble(size: NSSize(width: self.width, height: hh))
             self.scrollToNearEdge()
@@ -1414,6 +1475,7 @@ final class AssistPopup: NSObject {
     func close() {
         guard let p = panel, p.isVisible else { return }
         p.orderOut(nil)
+        if let m = clickMonitor { NSEvent.removeMonitor(m); clickMonitor = nil }
         onClose?()
     }
 }

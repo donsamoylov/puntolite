@@ -587,14 +587,11 @@ final class ChoiceRow: NSView {
     }
 }
 
-/// Плотная подложка облачка цветом окна (светлая/тёмная по теме). Без неё полупрозрачный
-/// материал над белой страницей становится светло-серым, и белый текст тёмной темы не видно.
-final class TintView: NSView {
-    override var wantsUpdateLayer: Bool { true }
-    override func updateLayer() {
-        layer?.backgroundColor = NSColor.windowBackgroundColor.withAlphaComponent(0.7).cgColor
-    }
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+/// Цвета подписей во всплывашке: плотнее системных secondary/tertiary,
+/// чтобы читались и на полупрозрачном фоне над светлой страницей.
+extension NSColor {
+    static var popupSecondary: NSColor { NSColor.labelColor.withAlphaComponent(0.72) }
+    static var popupTertiary: NSColor { NSColor.labelColor.withAlphaComponent(0.5) }
 }
 
 /// Подложка под ваш исходный текст: бледнее строк-вариантов, с теми же отступами.
@@ -642,7 +639,7 @@ final class TabBar: NSView {
                 NSBezierPath(roundedRect: r.insetBy(dx: 2, dy: 2), xRadius: 6, yRadius: 6).fill()
             }
             let a: [NSAttributedString.Key: Any] = [.font: Self.font,
-                                                    .foregroundColor: on ? NSColor.white : NSColor.secondaryLabelColor]
+                                                    .foregroundColor: on ? NSColor.white : NSColor.popupSecondary]
             let sz = (title as NSString).size(withAttributes: a)
             (title as NSString).draw(at: NSPoint(x: r.midX - sz.width / 2, y: r.midY - sz.height / 2), withAttributes: a)
         }
@@ -700,15 +697,13 @@ final class AssistPopup: NSObject {
         p.becomesKeyOnlyIfNeeded = true
 
         let fx = NSVisualEffectView()
-        fx.material = .popover
+        // HUD, а не popover: тоже полупрозрачный, но с более плотным тоном — над белой
+        // страницей тёмное окно остаётся тёмным, и светлый текст читается
+        fx.material = .hudWindow
         fx.state = .active
         fx.blendingMode = .behindWindow
         fx.wantsLayer = true
         p.contentView = fx
-        let tint = TintView(frame: fx.bounds)
-        tint.wantsLayer = true
-        tint.autoresizingMask = [.width, .height]
-        fx.addSubview(tint)
         let border = CAShapeLayer()
         border.fillColor = nil
         border.lineWidth = 1
@@ -783,14 +778,14 @@ final class AssistPopup: NSObject {
     private func title(_ s: String = "AI Check / Rephrase") -> NSTextField {
         let t = NSTextField(labelWithString: s)
         t.font = .systemFont(ofSize: 11, weight: .semibold)
-        t.textColor = .secondaryLabelColor
+        t.textColor = .popupSecondary
         return t
     }
 
     private func hint(_ s: String) -> NSTextField {
         let t = NSTextField(labelWithString: s)
         t.font = .systemFont(ofSize: 11)
-        t.textColor = .tertiaryLabelColor
+        t.textColor = .popupTertiary
         return t
     }
 
@@ -1289,7 +1284,7 @@ final class AssistPopup: NSObject {
         var fixItems: [(row: ChoiceRow, value: () -> String?)] = []
         let plain: (String) -> NSAttributedString = { t in
             NSAttributedString(string: t.trimmingCharacters(in: .whitespacesAndNewlines),
-                               attributes: [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor.secondaryLabelColor])
+                               attributes: [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor.popupSecondary])
         }
         var srcText = plain(origText)                           // ваш текст — внизу, у дальнего края
         switch fixState {
@@ -1551,7 +1546,7 @@ enum Diff {
 
     /// Ваш текст: ошибки подчёркнуты красным (пропуск — подчёркнуто слово перед ним).
     static func original(_ segs: [Seg]) -> NSAttributedString {
-        let faded: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.secondaryLabelColor]
+        let faded: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.popupSecondary]
         let out = NSMutableAttributedString()
         for sg in segs {
             switch sg {
@@ -1578,7 +1573,7 @@ enum Diff {
     /// с красным подчёркиванием. Возвращает и диапазоны правок для кликов.
     static func interactive(_ segs: [Seg], accepted: [Bool]) -> (NSAttributedString, [(Int, NSRange)]) {
         let plain: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.labelColor]
-        let ghost: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.tertiaryLabelColor,
+        let ghost: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.popupTertiary,
                                                     .strikethroughStyle: NSUnderlineStyle.single.rawValue]
         var delAttrs = fixAttrs
         delAttrs[.strikethroughStyle] = NSUnderlineStyle.single.rawValue

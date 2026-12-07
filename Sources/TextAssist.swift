@@ -597,14 +597,14 @@ final class TabBar: NSView {
     private var rects: [NSRect] = []
     private static let font = NSFont.systemFont(ofSize: 12, weight: .semibold)
 
-    init(tabs: [(AssistTab, String)], selected: AssistTab) {
+    /// Во всю ширину, как строки ниже; вкладки — равными долями.
+    init(tabs: [(AssistTab, String)], selected: AssistTab, width: CGFloat) {
         self.tabs = tabs
         self.selectedTab = selected
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        let w = tabs.reduce(0) { $0 + ($1.1 as NSString).size(withAttributes: [.font: Self.font]).width + 24 }
         heightAnchor.constraint(equalToConstant: 26).isActive = true
-        widthAnchor.constraint(equalToConstant: ceil(w)).isActive = true
+        widthAnchor.constraint(equalToConstant: width).isActive = true
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -613,14 +613,9 @@ final class TabBar: NSView {
     override func draw(_ dirtyRect: NSRect) {
         // фон-«рельс» и плашки вкладок по ширине текста
         NSColor.labelColor.withAlphaComponent(0.06).setFill()
-        var x: CGFloat = 0
-        rects = []
-        for (_, title) in tabs {
-            let w = (title as NSString).size(withAttributes: [.font: Self.font]).width + 24
-            rects.append(NSRect(x: x, y: 0, width: w, height: bounds.height))
-            x += w
-        }
-        NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: x, height: bounds.height), xRadius: 8, yRadius: 8).fill()
+        let w = bounds.width / CGFloat(max(tabs.count, 1))
+        rects = tabs.indices.map { NSRect(x: CGFloat($0) * w, y: 0, width: w, height: bounds.height) }
+        NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
         for (i, (tab, title)) in tabs.enumerated() {
             let r = rects[i]
             let on = tab == selectedTab
@@ -875,27 +870,31 @@ final class AssistPopup: NSObject {
     private var bottomC: NSLayoutConstraint!
     private weak var bubble: NSVisualEffectView?
     private var bubbleBorder: CAShapeLayer?
-    static let tail: CGFloat = 9, tailW: CGFloat = 9, radius: CGFloat = 12
+    static let tail: CGFloat = 9, tailW: CGFloat = 8, radius: CGFloat = 12
+    static let tipR: CGFloat = 1.6      // скругление кончика хвостика; до края окна — 1 pt запаса
 
     /// Форма «облачка из комикса»: скруглённый прямоугольник с хвостиком к тексту.
-    static func bubblePath(size: NSSize, tailDown: Bool, tipX: CGFloat) -> NSBezierPath {
+    /// Рисует форму облачка чёрным (для маски).
+    static func drawBubble(size: NSSize, tailDown: Bool, tipX: CGFloat) {
         let r = radius
         let body = tailDown ? NSRect(x: 0, y: tail, width: size.width, height: size.height - tail)
                             : NSRect(x: 0, y: 0, width: size.width, height: size.height - tail)
         let p = NSBezierPath(roundedRect: body, xRadius: r, yRadius: r)
         let tip = NSBezierPath()
-        if tailDown {
-            tip.move(to: NSPoint(x: tipX - tailW, y: tail + 0.5))
-            tip.line(to: NSPoint(x: tipX, y: 0))
-            tip.line(to: NSPoint(x: tipX + tailW, y: tail + 0.5))
-        } else {
-            tip.move(to: NSPoint(x: tipX - tailW, y: size.height - tail - 0.5))
-            tip.line(to: NSPoint(x: tipX, y: size.height))
-            tip.line(to: NSPoint(x: tipX + tailW, y: size.height - tail - 0.5))
-        }
+        let base = tailDown ? tail + 0.5 : size.height - tail - 0.5
+        let end = tailDown ? 1 : size.height - 1
+        let k = tipR / tail                                     // доля пути, срезанная скруглением
+        tip.move(to: NSPoint(x: tipX - tailW, y: base))
+        tip.line(to: NSPoint(x: tipX - tailW * k, y: end + (base - end) * k))
+        tip.curve(to: NSPoint(x: tipX + tailW * k, y: end + (base - end) * k),
+                  controlPoint1: NSPoint(x: tipX, y: end), controlPoint2: NSPoint(x: tipX, y: end))
+        tip.line(to: NSPoint(x: tipX + tailW, y: base))
         tip.close()
-        p.append(tip)
-        return p
+        // заливаем тело и хвостик по отдельности: в одном пути они идут в разные стороны,
+        // и полоска, где они перекрываются, становилась дыркой — хвостик выглядел отрезанным
+        NSColor.black.setFill()
+        p.fill()
+        tip.fill()
     }
 
     private func shapeBubble(size: NSSize, tailDown: Bool, tipX: CGFloat) {
@@ -908,8 +907,7 @@ final class AssistPopup: NSObject {
             let cap = Self.tail + Self.radius + 1
             let tsize = NSSize(width: size.width, height: cap * 2 + 2)
             let img = NSImage(size: tsize, flipped: false) { _ in
-                NSColor.black.setFill()
-                Self.bubblePath(size: tsize, tailDown: tailDown, tipX: tipX).fill()
+                Self.drawBubble(size: tsize, tailDown: tailDown, tipX: tipX)
                 return true
             }
             img.capInsets = NSEdgeInsets(top: cap, left: 0, bottom: cap, right: 0)
@@ -923,16 +921,21 @@ final class AssistPopup: NSObject {
         let inset: CGFloat = 0.5
         let L = inset, R = size.width - inset, B = minY + inset, T = maxY - inset
         path.move(to: CGPoint(x: L + r, y: B))
+        let k = Self.tipR / t
         if tailDown {
+            let e: CGFloat = 1 + inset
             path.addLine(to: CGPoint(x: tipX - w, y: B))
-            path.addLine(to: CGPoint(x: tipX, y: inset))
+            path.addLine(to: CGPoint(x: tipX - w * k, y: e + (B - e) * k))
+            path.addQuadCurve(to: CGPoint(x: tipX + w * k, y: e + (B - e) * k), control: CGPoint(x: tipX, y: e))
             path.addLine(to: CGPoint(x: tipX + w, y: B))
         }
         path.addArc(tangent1End: CGPoint(x: R, y: B), tangent2End: CGPoint(x: R, y: T), radius: r)
         path.addArc(tangent1End: CGPoint(x: R, y: T), tangent2End: CGPoint(x: L, y: T), radius: r)
         if !tailDown {
+            let e = size.height - 1 - inset
             path.addLine(to: CGPoint(x: tipX + w, y: T))
-            path.addLine(to: CGPoint(x: tipX, y: size.height - inset))
+            path.addLine(to: CGPoint(x: tipX + w * k, y: e + (T - e) * k))
+            path.addQuadCurve(to: CGPoint(x: tipX - w * k, y: e + (T - e) * k), control: CGPoint(x: tipX, y: e))
             path.addLine(to: CGPoint(x: tipX - w, y: T))
         }
         path.addArc(tangent1End: CGPoint(x: L, y: T), tangent2End: CGPoint(x: L, y: B), radius: r)
@@ -1274,7 +1277,7 @@ final class AssistPopup: NSObject {
         var rephKeys: [String] = []
         let bar = TabBar(tabs: [(.fix, L("Исправление", "Correction")),
                                 (.translate, L("Перевод", "Translate")),
-                                (.rephrase, L("Перефраз", "Rephrase"))], selected: tab)
+                                (.rephrase, L("Перефраз", "Rephrase"))], selected: tab, width: width - 28)
         bar.onSelect = { [weak self] t in self?.switchTab(to: t) }
         switch tab {
         case .fix:

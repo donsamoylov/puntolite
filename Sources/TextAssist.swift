@@ -1236,8 +1236,8 @@ final class AssistPopup: NSObject {
             // та же раскладка, что и при правках, — чтобы не прыгало
             fix.append(body(plain(origText)))
             let ok = NSMutableAttributedString(attributedString: Diff.interactive([.same(origText.trimmingCharacters(in: .whitespacesAndNewlines))], accepted: [true]).0)
-            ok.replaceCharacters(in: NSRange(location: 0, length: 2), with: NSAttributedString(
-                string: "✓ ", attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: NSColor.systemGreen]))
+            ok.insert(NSAttributedString(
+                string: "✓ ", attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: NSColor.systemGreen]), at: 0)
             let hv = HunkTextView(width: width - 28 - 8 - Self.copyGutter)
             hv.set(ok, ranges: [])
             let okRow = row(view: hv)
@@ -1519,7 +1519,7 @@ enum Diff {
                                                     .strikethroughStyle: NSUnderlineStyle.single.rawValue]
         var delAttrs = fixAttrs
         delAttrs[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
-        let out = NSMutableAttributedString(string: "→ ", attributes: [.font: font, .foregroundColor: NSColor.tertiaryLabelColor])
+        let out = NSMutableAttributedString()
         var ranges: [(Int, NSRange)] = []
         for (k, sg) in segs.enumerated() {
             switch sg {

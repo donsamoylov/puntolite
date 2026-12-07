@@ -587,6 +587,14 @@ final class ChoiceRow: NSView {
     }
 }
 
+/// Подложка под ваш исходный текст: бледнее строк-вариантов, с теми же отступами.
+final class PlateView: NSView {
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.labelColor.withAlphaComponent(0.025).setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
+    }
+}
+
 /// Вкладки «Перефразировать | Перевод»: выбранная — сплошной акцентной плашкой.
 enum AssistTab: String, CaseIterable { case fix, translate, rephrase }
 
@@ -770,6 +778,26 @@ final class AssistPopup: NSObject {
         t.font = .systemFont(ofSize: 11)
         t.textColor = .tertiaryLabelColor
         return t
+    }
+
+    /// Ваш текст — на подложке с теми же отступами и шириной строки, что у вариантов ниже:
+    /// строки совпадают и переносятся одинаково, удобно сравнивать.
+    private func original(_ s: NSAttributedString) -> NSView {
+        let t = body(s)
+        let textW = width - 28 - 8 - Self.copyGutter
+        t.preferredMaxLayoutWidth = textW
+        t.translatesAutoresizingMaskIntoConstraints = false
+        let plate = PlateView()
+        plate.translatesAutoresizingMaskIntoConstraints = false
+        plate.addSubview(t)
+        NSLayoutConstraint.activate([
+            t.leadingAnchor.constraint(equalTo: plate.leadingAnchor, constant: 8),
+            t.widthAnchor.constraint(equalToConstant: textW),
+            t.topAnchor.constraint(equalTo: plate.topAnchor, constant: 6),
+            t.bottomAnchor.constraint(equalTo: plate.bottomAnchor, constant: -6),
+            plate.widthAnchor.constraint(equalToConstant: width - 28),
+        ])
+        return plate
     }
 
     private func body(_ s: NSAttributedString) -> NSTextField {
@@ -1253,14 +1281,14 @@ final class AssistPopup: NSObject {
         case .loading:
             // Сразу занимаем итоговое место: ваш текст + мигающая заглушка той же высоты,
             // что и будущее исправление — когда оно придёт, ничего не сдвинется.
-            fix.append(body(plain(origText)))
+            fix.append(original(plain(origText)))
             fix.append(pulsing(placeholderRow(origText)))
         case .failed(let msg):
             fix.append(body(NSAttributedString(string: msg, attributes: [.font: NSFont.systemFont(ofSize: 13),
                                                                         .foregroundColor: NSColor.labelColor])))
         case .done where segs.isEmpty:
             // та же раскладка, что и при правках, — чтобы не прыгало
-            fix.append(body(plain(origText)))
+            fix.append(original(plain(origText)))
             let ok = NSMutableAttributedString(attributedString: Diff.interactive([.same(origText.trimmingCharacters(in: .whitespacesAndNewlines))], accepted: [true]).0)
             ok.insert(NSAttributedString(
                 string: "✓ ", attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: NSColor.systemGreen]), at: 0)
@@ -1270,7 +1298,7 @@ final class AssistPopup: NSObject {
             okRow.onClick = nil
             fix.append(okRow)
         case .done:
-            fix.append(body(Diff.original(segs)))               // ваш текст, ошибки подчёркнуты
+            fix.append(original(Diff.original(segs)))               // ваш текст, ошибки подчёркнуты
             let hv = HunkTextView(width: width - 28 - 8 - Self.copyGutter)
             hv.onHunk = { [weak self] k in self?.toggleHunk(k) }
             hv.onOther = { [weak self] in if let f = self?.fixedText { self?.onPick?(f) } }
@@ -1323,7 +1351,7 @@ final class AssistPopup: NSObject {
             } else {
                 // Как у исправления: ваш текст сверху, под ним по строке на язык.
                 // Пока перевода нет — мигающая заглушка той же высоты, чтобы ничего не прыгало.
-                reph.append(body(plain(origText)))
+                reph.append(original(plain(origText)))
                 let ts = translations ?? []
                 let shown = translations == nil ? 0 : shownTranslations
                 choices = ts.prefix(shown).map { $0.text }

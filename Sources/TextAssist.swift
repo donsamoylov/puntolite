@@ -468,7 +468,7 @@ final class TextAssist: NSObject {
         replace(with: s, anchor: anchor)
     }
 
-    private func replace(with s: String, anchor: NSRect) {
+    private func replace(with s: String, anchor: NSRect?) {
         guard let app = app else { return }
         if editable == .unknown {
             // за время показа окна доступность могла включиться — спросим еще раз

@@ -16,8 +16,12 @@ final class TextAssist: NSObject {
     private var range: CFRange?
     private var original = ""
     private var requestID = 0
-    /// Выделение в поле ввода? Если нет (страница, PDF, чат-лента) — ↩ копирует, а не вставляет.
-    private var editable = true
+    /// Выделение в поле ввода? Если точно нет (страница, PDF, чат-лента) — ↩ копирует, а не вставляет.
+    /// Если понять не удалось (Electron без доступности, программа не ответила вовремя) — вставляем.
+    private var editable = Editability.unknown
+    /// Программа, из которой вызвали: всплывашка не закрывается от кликов мимо, и к моменту
+    /// выбора впереди может оказаться другое окно — тогда вернем это, прежде чем вставлять.
+    private var targetApp: NSRunningApplication?
     /// Куда указывает хвостик: без выделения — на курсор, а не на весь кусок текста.
     private var anchorRange: CFRange?
     /// Мы сами выделили абзац (⌥⇧↑) — если окно закроют без выбора, снимем выделение.
@@ -299,8 +303,17 @@ final class TextAssist: NSObject {
         range = nil
         anchorRange = nil
         madeSelection = false
-        editable = app.focusedElement().map(Self.isEditable) ?? false
-        if let el = app.focusedElement() {
+        targetApp = NSWorkspace.shared.frontmostApplication
+        let focused = app.focusedElement()
+        editable = Self.editability(focused)
+        if editable == .unknown, let pid = targetApp?.processIdentifier {
+            // Electron и Chromium без включенной доступности не отдают поля ввода — просим включить:
+            // к выбору варианта ответ уже будет точным.
+            let axApp = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(axApp, 0.25)
+            AXUIElementSetAttributeValue(axApp, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+        }
+        if let el = focused {
             if let sel = app.axString(el, kAXSelectedTextAttribute), !sel.isEmpty {
                 element = el
                 range = app.axRange(el)
@@ -316,7 +329,7 @@ final class TextAssist: NSObject {
             element = el
             range = chunk.range
             anchorRange = CFRange(location: max(chunk.range.location + chunk.range.length - 1, 0), length: 1)
-            editable = true
+            editable = .yes
             done(chunk.text)
             return
         }
@@ -340,7 +353,7 @@ final class TextAssist: NSObject {
                 copy { t in
                     app.restorePasteboard(saved)
                     let ok = t.map { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? false
-                    if ok { self.madeSelection = true; self.editable = true }
+                    if ok { self.madeSelection = true; self.editable = .yes }
                     else if t != nil { app.pressKey(124, flags: []) }   // выделили пустое — снять
                     done(ok ? t : nil)
                 }
@@ -392,6 +405,39 @@ final class TextAssist: NSObject {
         return NSRect(x: rect.minX, y: primaryH - rect.maxY, width: rect.width, height: rect.height)
     }
 
+    enum Editability { case yes, no, unknown }
+
+    /// Можно ли вставить в сфокусированный элемент. «Нет» — только когда это точно не поле ввода:
+    /// раньше любой сбой чтения (таймаут, Electron, Chrome) считался «нет», и текст лишь копировался.
+    static func editability(_ el: AXUIElement?) -> Editability {
+        guard let el = el else { return .unknown }
+        if isEditable(el) { return .yes }
+        var role: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(el, kAXRoleAttribute as CFString, &role) == .success,
+              let r = role as? String else { return .unknown }
+        // Chrome, Safari: выделение внутри contenteditable (Gmail, чаты, Notion) — элемент
+        // внутри редактируемого предка.
+        var anc: CFTypeRef?
+        if AXUIElementCopyAttributeValue(el, "AXEditableAncestor" as CFString, &anc) == .success, anc != nil {
+            return .yes
+        }
+        var cur = el
+        for _ in 0..<8 {
+            var parent: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(cur, kAXParentAttribute as CFString, &parent) == .success,
+                  let p = parent, CFGetTypeID(p) == AXUIElementGetTypeID() else { break }
+            cur = p as! AXUIElement
+            AXUIElementSetMessagingTimeout(cur, 0.25)
+            var pr: CFTypeRef?
+            AXUIElementCopyAttributeValue(cur, kAXRoleAttribute as CFString, &pr)
+            if let s = pr as? String, ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"].contains(s) { return .yes }
+            if let s = pr as? String, ["AXWebArea", "AXWindow", "AXApplication"].contains(s) { break }
+        }
+        // Окно или программа целиком — фокус внутри не виден (Electron без доступности): не знаем.
+        if ["AXWindow", "AXApplication", "AXUnknown"].contains(r) { return .unknown }
+        return .no
+    }
+
     static func isEditable(_ el: AXUIElement) -> Bool {
         var role: CFTypeRef?
         AXUIElementCopyAttributeValue(el, kAXRoleAttribute as CFString, &role)
@@ -410,8 +456,25 @@ final class TextAssist: NSObject {
         let anchor = popup.panelFrame
         madeSelection = false                     // выделение заменим — снимать нечего
         popup.close()
+        guard app != nil else { return }
+        // Пока окно было открыто, могли кликнуть в другую программу — вернуть исходную,
+        // иначе ⌘V уйдет туда, а в исходное поле ничего не вставится.
+        if let target = targetApp, !target.isTerminated,
+           NSWorkspace.shared.frontmostApplication?.processIdentifier != target.processIdentifier {
+            target.activate(options: [])
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.replace(with: s, anchor: anchor) }
+            return
+        }
+        replace(with: s, anchor: anchor)
+    }
+
+    private func replace(with s: String, anchor: NSRect) {
         guard let app = app else { return }
-        if !editable {
+        if editable == .unknown {
+            // за время показа окна доступность могла включиться — спросим еще раз
+            editable = Self.editability(app.focusedElement())
+        }
+        if editable == .no {
             // Не поле ввода — вставлять некуда: копируем и показываем тост.
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(s, forType: .string)
@@ -426,7 +489,9 @@ final class TextAssist: NSObject {
             }
             if app.setRange(el, r) { usleep(20_000); app.replaceSelection(el, with: s); return }
         }
-        app.paste(s)
+        // Не уверены, что это поле ввода, — вставляем, но оставляем текст и в буфере обмена,
+        // чтобы он не пропал, если вставить было некуда.
+        app.paste(s, keepOnClipboard: editable == .unknown)
     }
 
     // MARK: Клавиши, пока открыта всплывашка (из перехвата клавиатуры)

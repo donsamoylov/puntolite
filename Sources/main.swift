@@ -1281,12 +1281,13 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     /// Вставка через буфер обмена с восстановлением его содержимого.
-    func paste(_ s: String) {
+    func paste(_ s: String, keepOnClipboard: Bool = false) {
         let pb = NSPasteboard.general
         let saved = savePasteboard()
         pb.clearContents()
         pb.setString(s, forType: .string)
         pressKey(9, flags: .maskCommand)                       // ⌘V
+        if keepOnClipboard { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.restorePasteboard(saved) }
     }
 
